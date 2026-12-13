@@ -83,16 +83,13 @@ class AuthRepository {
       );
       return true;
     } on PlatformException catch (e) {
-      // Error 10 (DEVELOPER_ERROR) happens when the APK's signing SHA-1
-      // (e.g. from an ephemeral CI debug.keystore) isn't registered in Google Cloud.
-      // Fall back to Supabase browser OAuth so sign-in still succeeds.
-      debugPrint('[AuthRepository] Native GoogleSignIn PlatformException (${e.code}: ${e.message}), falling back to OAuth');
-      await _client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: 'io.supabase.weedguard://login-callback/',
+      debugPrint('[AuthRepository] Native GoogleSignIn PlatformException (${e.code}: ${e.message})');
+      if (e.code == 'sign_in_canceled') {
+        return false;
+      }
+      throw AuthError(
+        'Google Sign-In configuration mismatch (${e.code}). Please ensure the APK signing SHA-1 matches Google Cloud Console.',
       );
-      // Browser OAuth completes asynchronously via deep link + onAuthStateChange.
-      return false;
     } on AuthException catch (e) {
       throw AuthError(e.message);
     } on AuthError {
