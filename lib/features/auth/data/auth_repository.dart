@@ -88,7 +88,7 @@ class AuthRepository {
         return false;
       }
       throw AuthError(
-        'Google Sign-In configuration mismatch (${e.code}). Please ensure the APK signing SHA-1 matches Google Cloud Console.',
+        'Google Sign-In failed (${e.code}): ${e.message ?? 'unknown'}. Ensure APK SHA-1 (58:F5:14:63:B5:74:5B:73:32:38:01:4B:10:46:4F:C0:BB:33:18:EE) matches Google Cloud Android client.',
       );
     } on AuthException catch (e) {
       throw AuthError(e.message);

@@ -38,5 +38,10 @@
 -dontwarn java.lang.invoke.**
 -dontwarn javax.annotation.**
 
+# Google Sign-In & Play Services Auth
+-keep class com.google.android.gms.** { *; }
+-dontwarn com.google.android.gms.**
+-keep class io.flutter.plugins.googlesignin.** { *; }
+
 # WeedGuard Data Models
 -keep class com.weedguard.app.** { *; }
