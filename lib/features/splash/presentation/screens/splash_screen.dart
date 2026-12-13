@@ -18,6 +18,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final AnimationController _fadeController;
   late final Animation<double> _loadingAnim;
   late final Animation<double> _fadeAnim;
+  bool _precached = false;
+  bool _navigated = false;
 
   @override
   void initState() {
@@ -52,9 +54,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_precached) {
+      _precached = true;
+      precacheImage(const AssetImage('assets/images/splash_bg.png'), context);
+      precacheImage(const AssetImage('assets/images/app_icon.png'), context);
+    }
+  }
+
   void _navigate() {
-    if (!mounted) return;
-    final session = Supabase.instance.client.auth.currentSession;
+    if (!mounted || _navigated) return;
+    _navigated = true;
+    Session? session;
+    try {
+      session = Supabase.instance.client.auth.currentSession;
+    } catch (_) {}
     context.go(session != null ? '/' : '/login');
   }
 
@@ -68,13 +84,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFF0E2914),
       body: FadeTransition(
         opacity: _fadeAnim,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset('assets/images/splash_bg.png', fit: BoxFit.cover),
+            Image.asset(
+              'assets/images/splash_bg.png',
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            ),
             Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
@@ -106,7 +126,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(22),
-                          child: Image.asset('assets/images/app_icon.png', width: 80, height: 80, fit: BoxFit.cover),
+                          child: Image.asset(
+                            'assets/images/app_icon.png',
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                          ),
                         ),
                       ],
                     ),

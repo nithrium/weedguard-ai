@@ -62,6 +62,12 @@ class AuthRepository {
         scopes: const ['email', 'profile'],
       );
 
+      // Always clear any cached Google account selection so the native account
+      // chooser appears every time after sign-out or when switching accounts.
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+
       final googleUser = await googleSignIn.signIn();
       if (googleUser == null) {
         // User dismissed the native account picker
@@ -160,7 +166,9 @@ class AuthRepository {
   Future<void> signOut() async {
     try {
       try {
-        await GoogleSignIn().signOut();
+        await GoogleSignIn(
+          serverClientId: AppConstants.googleWebClientId,
+        ).signOut();
       } catch (_) {}
       await _client.auth.signOut();
     } catch (_) {
