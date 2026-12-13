@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_error.dart';
 
 class AuthRepository {
@@ -40,16 +43,50 @@ class AuthRepository {
     }
   }
 
-  Future<void> signInWithGoogle() async {
+  /// Native Android/iOS Google Sign-In using GoogleSignIn + Supabase signInWithIdToken.
+  /// Works seamlessly for both Login (existing users) and Sign Up (new users).
+  /// Returns true if signed in, false if the user cancelled the picker.
+  Future<bool> signInWithGoogle() async {
     try {
-      await _client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: 'io.supabase.weedguard://login-callback/',
+      if (kIsWeb) {
+        await _client.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: 'io.supabase.weedguard://login-callback/',
+        );
+        return true;
+      }
+
+      final googleSignIn = GoogleSignIn(
+        serverClientId: AppConstants.googleWebClientId,
+        scopes: const ['email', 'profile'],
       );
+
+      final googleUser = await googleSignIn.signIn();
+      if (googleUser == null) {
+        // User dismissed the native account picker
+        return false;
+      }
+
+      final googleAuth = await googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      final accessToken = googleAuth.accessToken;
+
+      if (idToken == null) {
+        throw const AuthError('Google sign-in did not return an ID token. Check Web Client ID & SHA-1.');
+      }
+
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+      return true;
     } on AuthException catch (e) {
       throw AuthError(e.message);
-    } catch (_) {
-      throw const NetworkError();
+    } on AuthError {
+      rethrow;
+    } catch (e) {
+      throw AuthError('Google sign-in failed ($e). Please check your network and Google Play Services.');
     }
   }
 
@@ -113,6 +150,9 @@ class AuthRepository {
 
   Future<void> signOut() async {
     try {
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
       await _client.auth.signOut();
     } catch (_) {
       throw const AuthError('Sign out failed.');

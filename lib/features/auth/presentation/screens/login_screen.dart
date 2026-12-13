@@ -45,7 +45,10 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() { _googleLoading = true; _error = null; });
     try {
       final repo = AuthRepository(Supabase.instance.client);
-      await repo.signInWithGoogle();
+      final signedIn = await repo.signInWithGoogle();
+      if (signedIn && mounted) {
+        context.go('/');
+      }
     } on AppError catch (e) {
       setState(() => _error = e.message);
     } catch (_) {

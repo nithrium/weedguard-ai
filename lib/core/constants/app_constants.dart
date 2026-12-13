@@ -14,6 +14,12 @@ class AppConstants {
     defaultValue: 'sb_publishable_Y9LPePWF1tgrckpyd-JtaA_rG4cRXmA',
   );
 
+  // Google Sign-In Web Client ID (used as serverClientId for native Android Google Sign-In)
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '260050666838-ovtgcgmipaeqj6mho34ncp30c13gahp3.apps.googleusercontent.com',
+  );
+
   // OpenWeather (used in weather edge function via Supabase secret, also stored here for reference)
   static const String openWeatherApiKey = String.fromEnvironment(
     'OPENWEATHER_API_KEY',
