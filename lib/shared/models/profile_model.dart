@@ -23,14 +23,14 @@ class ProfileModel {
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) => ProfileModel(
-        id: json['id'] as String,
-        email: json['email'] as String,
+        id: json['id']?.toString() ?? '',
+        email: json['email']?.toString() ?? '',
         fullName: json['full_name'] as String?,
         phone: json['phone'] as String?,
         locationLabel: json['location_label'] as String?,
         preferredLanguage: json['preferred_language'] as String? ?? 'en',
         avatarUrl: json['avatar_url'] as String?,
-        createdAt: DateTime.parse(json['created_at'] as String),
+        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
       );
 
   Map<String, dynamic> toJson() => {

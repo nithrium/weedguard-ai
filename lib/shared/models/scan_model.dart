@@ -112,7 +112,7 @@ class ScanModel {
       infestationScore: (json['infestation_score'] as num?)?.toDouble(),
       isMockDetection: json['is_mock_detection'] as bool? ?? false,
       zones: zonesJson.map((z) => FieldZoneAnalysis.fromJson(z as Map<String, dynamic>)).toList(),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 

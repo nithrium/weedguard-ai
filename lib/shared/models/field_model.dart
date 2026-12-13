@@ -41,11 +41,11 @@ class FieldModel {
       longitude: (json['longitude'] as num?)?.toDouble(),
       locationLabel: json['location_label'] as String?,
       plantingDate: json['planting_date'] != null
-          ? DateTime.parse(json['planting_date'] as String)
+          ? DateTime.tryParse(json['planting_date'].toString())
           : null,
       notes: json['notes'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 
