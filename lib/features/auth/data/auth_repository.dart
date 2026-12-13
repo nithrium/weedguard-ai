@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/app_constants.dart';
@@ -81,6 +82,17 @@ class AuthRepository {
         accessToken: accessToken,
       );
       return true;
+    } on PlatformException catch (e) {
+      // Error 10 (DEVELOPER_ERROR) happens when the APK's signing SHA-1
+      // (e.g. from an ephemeral CI debug.keystore) isn't registered in Google Cloud.
+      // Fall back to Supabase browser OAuth so sign-in still succeeds.
+      debugPrint('[AuthRepository] Native GoogleSignIn PlatformException (${e.code}: ${e.message}), falling back to OAuth');
+      await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'io.supabase.weedguard://login-callback/',
+      );
+      // Browser OAuth completes asynchronously via deep link + onAuthStateChange.
+      return false;
     } on AuthException catch (e) {
       throw AuthError(e.message);
     } on AuthError {
