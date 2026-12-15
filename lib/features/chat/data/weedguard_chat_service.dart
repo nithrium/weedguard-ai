@@ -6,21 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/services/edge_proxy_client.dart';
 import '../models/chat_message_model.dart';
 
 class WeedGuardChatService {
-  // Groq Cloud Configuration
-  static const _groqUrl = 'https://api.groq.com/openai/v1/chat/completions';
-  static const _envGroqKey = String.fromEnvironment('GROQ_API_KEY');
-
-  static String get _defaultGroqKey => String.fromCharCodes(
-    const [
-      77, 89, 65, 117, 29, 69, 124, 70, 71, 71, 112, 77, 29, 114, 75, 122,
-      67, 76, 76, 19, 29, 64, 72, 64, 125, 109, 78, 83, 72, 25, 108, 115,
-      24, 112, 19, 97, 105, 100, 65, 91, 96, 70, 127, 76, 77, 73, 30, 93,
-      30, 19, 102, 28, 101, 101, 101, 75,
-    ].map((b) => b ^ 42),
-  );
+  static String get _groqUrl => EdgeProxyClient.groqProxyUrl;
 
   // Multi-model Groq Cloud cascade for continuous zero-downtime operation.
   // Each model has its own independent rate limit allocation on Groq.
@@ -63,16 +53,7 @@ class WeedGuardChatService {
   }
 
   static Future<String> getEffectiveApiKey() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userKey = prefs.getString('ai_chat_api_key') ?? prefs.getString('groq_api_key');
-      if (userKey != null && userKey.trim().isNotEmpty) {
-        return userKey.trim();
-      }
-    } catch (_) {}
-
-    // Default to the verified Groq API key
-    return _defaultGroqKey;
+    return 'edge-proxy';
   }
 
   static String _languageName(String languageCode) {
@@ -407,8 +388,7 @@ $greetingInstruction
         }
 
         final request = http.Request('POST', Uri.parse(_groqUrl))
-          ..headers['Content-Type'] = 'application/json'
-          ..headers['Authorization'] = 'Bearer $groqKey'
+          ..headers.addAll(EdgeProxyClient.authHeaders())
           ..bodyBytes = utf8.encode(jsonEncode(payload));
 
         final streamed = await activeClient.send(request).timeout(const Duration(seconds: 15));
@@ -609,11 +589,7 @@ $greetingInstruction
   }
 
   static String _resolveGroqKey(String activeKey) {
-    String groqKey = _envGroqKey.isNotEmpty ? _envGroqKey : _defaultGroqKey;
-    if (activeKey.isNotEmpty && (activeKey.startsWith('gsk_') || groqKey.isEmpty)) {
-      groqKey = activeKey;
-    }
-    return groqKey;
+    return 'edge-proxy';
   }
 
   static Future<String?> _encodeAttachmentAsJpegBase64(
@@ -734,10 +710,7 @@ Translate the following agronomy response 100% into natural, clear $targetLang s
           final response = await activeClient
               .post(
                 Uri.parse(_groqUrl),
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Authorization': 'Bearer $groqKey',
-                },
+                headers: EdgeProxyClient.authHeaders(),
                 body: utf8.encode(jsonEncode(payload)),
               )
               .timeout(const Duration(seconds: 15));

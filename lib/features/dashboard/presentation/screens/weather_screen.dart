@@ -1,14 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/edge_proxy_client.dart';
 import 'dashboard_screen.dart';
-
-const _owmApiKey = AppConstants.openWeatherApiKey;
 
 class WeatherScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? initialData;
@@ -121,14 +119,17 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
   Future<String> _resolveCityName(double lat, double lon, String? fallback) async {
     try {
-      final client = HttpClient();
-      final uri = Uri.parse(
-        'https://api.openweathermap.org/geo/1.0/reverse?lat=$lat&lon=$lon&limit=5&appid=$_owmApiKey',
+      final headers = await EdgeProxyClient.authHeaders();
+      final res = await http.post(
+        Uri.parse(EdgeProxyClient.weatherUrl),
+        headers: headers,
+        body: jsonEncode({
+          'action': 'reverse',
+          'lat': lat,
+          'lon': lon,
+        }),
       );
-      final req = await client.getUrl(uri);
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
+      final body = res.body;
 
       final list = jsonDecode(body) as List?;
       if (list != null && list.isNotEmpty) {
@@ -150,14 +151,17 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     });
 
     try {
-      final client = HttpClient();
-      final uri = Uri.parse(
-        'https://api.openweathermap.org/data/2.5/weather?lat=$lat&lon=$lon&appid=$_owmApiKey&units=metric',
+      final headers = await EdgeProxyClient.authHeaders();
+      final res = await http.post(
+        Uri.parse(EdgeProxyClient.weatherUrl),
+        headers: headers,
+        body: jsonEncode({
+          'action': 'current',
+          'lat': lat,
+          'lon': lon,
+        }),
       );
-      final req = await client.getUrl(uri);
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
+      final body = res.body;
 
       final json = jsonDecode(body) as Map<String, dynamic>;
       if (json['cod'] != 200 && json['cod'] != '200') {
@@ -216,14 +220,16 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     });
 
     try {
-      final client = HttpClient();
-      final uri = Uri.parse(
-        'https://api.openweathermap.org/data/2.5/weather?q=${Uri.encodeComponent(cityName)}&appid=$_owmApiKey&units=metric',
+      final headers = await EdgeProxyClient.authHeaders();
+      final res = await http.post(
+        Uri.parse(EdgeProxyClient.weatherUrl),
+        headers: headers,
+        body: jsonEncode({
+          'action': 'city',
+          'q': cityName,
+        }),
       );
-      final req = await client.getUrl(uri);
-      final res = await req.close();
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
+      final body = res.body;
 
       final json = jsonDecode(body) as Map<String, dynamic>;
       if (json['cod'] != 200 && json['cod'] != '200') {

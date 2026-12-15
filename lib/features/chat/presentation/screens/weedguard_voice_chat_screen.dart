@@ -10,7 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/edge_proxy_client.dart';
 import '../../../../shared/data/offline_agronomy_kb.dart';
 import '../../../fields/data/fields_repository.dart';
 import '../../../scanner/data/scan_repository.dart';
@@ -183,11 +183,18 @@ class _WeedGuardVoiceChatScreenState extends State<WeedGuardVoiceChatScreen>
 
     final effectiveLat = lat ?? fallbackLat ?? 12.9716;
     final effectiveLon = lon ?? fallbackLon ?? 77.5946;
-    final uri = Uri.parse(
-      'https://api.openweathermap.org/data/2.5/weather'
-      '?lat=$effectiveLat&lon=$effectiveLon&appid=${AppConstants.openWeatherApiKey}&units=metric',
-    );
-    final res = await http.get(uri).timeout(const Duration(seconds: 5));
+    final headers = await EdgeProxyClient.authHeaders();
+    final res = await http
+        .post(
+          Uri.parse(EdgeProxyClient.weatherUrl),
+          headers: headers,
+          body: jsonEncode({
+            'action': 'current',
+            'lat': effectiveLat,
+            'lon': effectiveLon,
+          }),
+        )
+        .timeout(const Duration(seconds: 5));
     if (res.statusCode != 200) return null;
 
     final data = jsonDecode(res.body) as Map<String, dynamic>;

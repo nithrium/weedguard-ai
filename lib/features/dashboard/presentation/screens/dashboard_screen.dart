@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/edge_proxy_client.dart';
 import '../../../../shared/models/field_model.dart';
 import '../../../../shared/models/scan_model.dart';
 import '../../../fields/data/fields_repository.dart';
@@ -31,7 +33,7 @@ final dashboardScansProvider = FutureProvider<List<ScanModel>>((ref) async {
 
 
 // ── Weather (OpenWeatherMap API) ──────────────────────────────────────────────
-const _owmApiKey = AppConstants.openWeatherApiKey;
+
 
 String _cleanWeatherPlaceName(String raw) {
   var name = raw.trim();
@@ -86,21 +88,32 @@ final weatherProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
     final effectiveLat = lat ?? 12.9716;
     final effectiveLon = lon ?? 77.5946;
 
-    final client = HttpClient();
-    final req = await client.getUrl(Uri.parse(
-      'https://api.openweathermap.org/data/2.5/weather?lat=$effectiveLat&lon=$effectiveLon&appid=$_owmApiKey&units=metric'));
-    final res = await req.close();
-    final body = await res.transform(utf8.decoder).join();
-    
+    final headers = await EdgeProxyClient.authHeaders();
+    final res = await http.post(
+      Uri.parse(EdgeProxyClient.weatherUrl),
+      headers: headers,
+      body: jsonEncode({
+        'action': 'current',
+        'lat': effectiveLat,
+        'lon': effectiveLon,
+      }),
+    );
+    final body = res.body;
+
     // Reverse geocode to get natural place name
     String? resolvedCity;
     if (lat != null && lon != null) {
       try {
-        final geoReq = await client.getUrl(Uri.parse(
-          'https://api.openweathermap.org/geo/1.0/reverse?lat=$lat&lon=$lon&limit=5&appid=$_owmApiKey'));
-        final geoRes = await geoReq.close();
-        final geoBody = await geoRes.transform(utf8.decoder).join();
-        final geoList = jsonDecode(geoBody) as List?;
+        final geoRes = await http.post(
+          Uri.parse(EdgeProxyClient.weatherUrl),
+          headers: headers,
+          body: jsonEncode({
+            'action': 'reverse',
+            'lat': lat,
+            'lon': lon,
+          }),
+        );
+        final geoList = jsonDecode(geoRes.body) as List?;
         if (geoList != null && geoList.isNotEmpty) {
           final first = geoList.first as Map<String, dynamic>?;
           final placeName = first?['name'] as String?;
@@ -110,7 +123,6 @@ final weatherProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
         }
       } catch (_) {}
     }
-    client.close();
 
     final json = jsonDecode(body) as Map<String, dynamic>;
     final main   = json['main']    as Map<String, dynamic>?;

@@ -20,12 +20,6 @@ class AppConstants {
     defaultValue: '260050666838-ovtgcgmipaeqj6mho34ncp30c13gahp3.apps.googleusercontent.com',
   );
 
-  // OpenWeather (used in weather edge function via Supabase secret, also stored here for reference)
-  static const String openWeatherApiKey = String.fromEnvironment(
-    'OPENWEATHER_API_KEY',
-    defaultValue: '624d64f50bcf3cf596ccf7693dce142f',
-  );
-
   // Weather Edge Function
   static const String weatherFunctionName = 'weather';
 

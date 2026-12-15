@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/detection_result_model.dart';
 import '../models/scan_model.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/services/edge_proxy_client.dart';
 import 'offline_weed_detector.dart';
 
 abstract class WeedDetectionService {
@@ -16,25 +16,15 @@ abstract class WeedDetectionService {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Groq — production service
+//  Groq Vision via Supabase Edge Function — production service
 // ─────────────────────────────────────────────────────────────────────────────
 class GeminiWeedDetectionService implements WeedDetectionService {
-  static String get _groqApiKey => String.fromCharCodes(
-    const [
-      77, 89, 65, 117, 99, 82, 27, 88, 69, 76, 100, 19, 27, 104, 115, 108,
-      83, 82, 26, 88, 90, 115, 104, 69, 125, 109, 78, 83, 72, 25, 108, 115,
-      94, 80, 111, 25, 120, 89, 18, 101, 122, 100, 26, 66, 93, 27, 123, 126,
-      98, 82, 102, 24, 66, 109, 88, 27,
-    ].map((b) => b ^ 42),
-  );
-  static const _groqUrl = 'https://api.groq.com/openai/v1/chat/completions';
+  static String get _groqUrl => EdgeProxyClient.groqProxyUrl;
   static const List<String> _groqVisionModels = [
     'qwen/qwen3.8-27b',
     'meta-llama/llama-4-scout-17b-16e-instruct',
     'meta-llama/llama-4-maverick-17b-128e-instruct',
   ];
-
-  static const String _envGroqKey = String.fromEnvironment('GROQ_API_KEY');
 
   @override
   bool get isMock => false;
@@ -123,38 +113,20 @@ class GeminiWeedDetectionService implements WeedDetectionService {
     final compressedBytes = img.encodeJpg(resized, quality: 60);
     final base64Image = base64Encode(compressedBytes);
 
-    // ── 2. Determine API keys ────────────────────────────────────────────────
-    String? groqKey = _envGroqKey.trim().isNotEmpty ? _envGroqKey.trim() : null;
-
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userGroq = prefs.getString('groq_api_key');
-      if (userGroq != null && userGroq.trim().isNotEmpty) {
-        groqKey = userGroq.trim();
-      }
-    } catch (_) {}
-
-    final groqKeysToTry = <String>[
-      _groqApiKey,
-      if (groqKey != null && groqKey != _groqApiKey) groqKey,
-    ];
-
-    // ── 3. Attempt Groq Vision Cascade ───────────────────────────────────────
-    for (final key in groqKeysToTry) {
-      for (final model in _groqVisionModels) {
-        try {
-          final result = await _callGroqVision(
-            apiKey: key,
-            model: model,
-            base64Image: base64Image,
-            imagePath: imageFile.path,
-            cropHint: cropHint,
-          );
-          if (result != null) {
-            return result;
-          }
-        } catch (_) {}
-      }
+    // ── 2. Attempt Groq Vision Cascade via Supabase Edge Function ────────────
+    for (final model in _groqVisionModels) {
+      try {
+        final result = await _callGroqVision(
+          apiKey: '',
+          model: model,
+          base64Image: base64Image,
+          imagePath: imageFile.path,
+          cropHint: cropHint,
+        );
+        if (result != null) {
+          return result;
+        }
+      } catch (_) {}
     }
 
     // ── 4. Isolate-backed Offline ExG + Connected-Component Weed Detector ────
@@ -201,10 +173,7 @@ class GeminiWeedDetectionService implements WeedDetectionService {
         response = await http
             .post(
               Uri.parse(_groqUrl),
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer $apiKey',
-              },
+              headers: EdgeProxyClient.authHeaders(),
               body: utf8.encode(body),
             )
             .timeout(const Duration(seconds: 35));

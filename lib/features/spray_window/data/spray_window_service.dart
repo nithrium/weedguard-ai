@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:weedguard/core/constants/app_constants.dart';
+import 'package:weedguard/core/services/edge_proxy_client.dart';
 import 'package:weedguard/core/services/notification_service.dart';
 
 enum SpraySuitability { optimal, caution, dangerous }
@@ -215,17 +215,23 @@ class SprayWindowService {
     String? cropType,
   }) async {
     try {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
-      final req = await client.getUrl(Uri.parse(
-        'https://api.openweathermap.org/data/2.5/forecast?lat=$lat&lon=$lon&appid=${AppConstants.openWeatherApiKey}&units=metric&cnt=8',
-      ));
-      final res = await req.close();
+      final headers = await EdgeProxyClient.authHeaders();
+      final res = await http
+          .post(
+            Uri.parse(EdgeProxyClient.weatherUrl),
+            headers: headers,
+            body: jsonEncode({
+              'action': 'forecast',
+              'lat': lat,
+              'lon': lon,
+              'cnt': 8,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) {
-        client.close();
         return null;
       }
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
+      final body = res.body;
 
       final json = jsonDecode(body) as Map<String, dynamic>;
       final list = (json['list'] as List?) ?? [];
