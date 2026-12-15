@@ -43,5 +43,14 @@
 -dontwarn com.google.android.gms.**
 -keep class io.flutter.plugins.googlesignin.** { *; }
 
+# Strip debug logs in release builds
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+}
+
 # WeedGuard Data Models
 -keep class com.weedguard.app.** { *; }
