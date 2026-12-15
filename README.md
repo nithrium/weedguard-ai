@@ -132,7 +132,8 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 | **Language** | [Dart](https://dart.dev/) | 3.4.4+ |
 | **State Management** | [Flutter Riverpod](https://riverpod.dev/) | 2.5+ Reactive State Management |
 | **Routing** | [GoRouter](https://pub.dev/packages/go_router) | Declarative URL-based routing |
-| **Backend & Cloud DB** | [Supabase](https://supabase.com/) | PostgreSQL, Storage Buckets, Row-Level Security (RLS) |
+| **Backend & Cloud DB** | [Supabase](https://supabase.com/) | PostgreSQL, Storage Buckets, Edge Functions (`groq-proxy`, `weather`), Row-Level Security (RLS) |
+| **Authentication** | Supabase Auth + Google Sign-In | Email/password & native in-app Google Sign-In (ID token flow) |
 | **AI Inference** | Cloud AI Models | Multi-model Vision & Agronomy LLM cascade |
 | **Speech Recognition (STT)** | speech_to_text | Real-time voice capture with auto language detection |
 | **Local Persistence** | SharedPreferences & SecureStorage | Offline caching & encrypted auth sessions |
@@ -191,7 +192,7 @@ weedguard-fixed/
 │   ├── core/                  # Theme, routing, services, and multi-lingual localizations
 │   │   ├── l10n/              # AppLocalizations (English, Kannada, Hindi translations)
 │   │   ├── routing/           # GoRouter route configurations
-│   │   ├── services/          # Push notification & TTS services
+│   │   ├── services/          # EdgeProxyClient, push notification & TTS services
 │   │   └── theme/             # Material 3 colors, typography, and card styling
 │   ├── features/
 │   │   ├── auth/              # Farmer authentication & profile setup
@@ -247,7 +248,13 @@ flutter doctor
 flutter pub get
 ```
 
-### 4. Run the App
+### 4. Configure Supabase Edge Function Secrets
+Deploy `groq-proxy` and `weather` Edge Functions in your Supabase project and set the following secrets under **Edge Functions → Secrets**:
+- `GROQ_API_KEY` — Groq API key for AI Chatbot & Voice AI
+- `GROQ_VISION_API_KEY` — Groq API key for Weed & Crop Vision Identification
+- `OPENWEATHER_API_KEY` — OpenWeatherMap API key for live weather & spray forecasts
+
+### 5. Run the App
 ```bash
 flutter run \
   --dart-define=SUPABASE_URL=https://your-project.supabase.co \
@@ -258,8 +265,11 @@ flutter run \
 
 ## 🔒 Security & Data Integrity
 
-- **Row Level Security (RLS):** Supabase database tables enforce strict RLS policies ensuring users only view and modify their own farm scans and field records.
-- **Client Anon Key Isolation:** Only non-privileged public anonymous keys are included on the client side.
+- **Zero Client-Side Third-Party API Keys (Supabase Edge Functions):** All Groq AI (Vision, Text Chat, Voice AI) and OpenWeatherMap requests are proxied through JWT-verified Supabase Edge Functions (`groq-proxy` and `weather`). Secrets (`GROQ_API_KEY`, `GROQ_VISION_API_KEY`, `OPENWEATHER_API_KEY`) are stored strictly server-side in Supabase and never shipped inside the APK.
+- **Native Google Sign-In:** Uses native in-app Google Sign-In with Supabase ID token verification and full account-reset on sign-out, eliminating external browser redirects and stale account auto-login.
+- **Android Release Hardening:** Enforces `android:allowBackup="false"`, `android:usesCleartextTraffic="false"` (HTTPS-only), R8/ProGuard code obfuscation and resource shrinking, and release-mode log suppression.
+- **Row Level Security (RLS):** Supabase database tables enforce strict RLS policies ensuring users only view and modify their own farm scans, fields, and feedback.
+- **Client Anon Key Isolation:** Only the non-privileged public Supabase anon key is included on the client side.
 - **Encrypted Local Storage:** User authentication tokens and session keys are secured using `flutter_secure_storage`.
 - **Runtime Permission Handling:** Device camera, storage, and GPS location permissions are requested transparently with contextual explanations.
 
