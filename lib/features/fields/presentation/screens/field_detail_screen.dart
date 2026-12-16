@@ -26,6 +26,7 @@ class FieldDetailScreen extends ConsumerWidget {
   const FieldDetailScreen({super.key, required this.fieldId});
 
   Future<void> _editAreaInAcres(BuildContext context, WidgetRef ref, FieldModel field) async {
+    final l10n = AppLocalizations.of(context);
     final currentAcres = (field.areHectares != null) ? (field.areHectares! * 2.47105) : 3.70;
     final ctrl = TextEditingController(text: currentAcres.toStringAsFixed(2));
     final formKey = GlobalKey<FormState>();
@@ -34,11 +35,13 @@ class FieldDetailScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.straighten_rounded, color: Color(0xFF1B5E20)),
-            SizedBox(width: 8),
-            Text('Edit Field Area (Acres)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const Icon(Icons.straighten_rounded, color: Color(0xFF1B5E20)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l10n.get('edit_field_area_acres'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
           ],
         ),
         content: Form(
@@ -47,15 +50,15 @@ class FieldDetailScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Enter the field area in acres:', style: TextStyle(fontSize: 13, color: Color(0xFF5C5C5C))),
+              Text(l10n.get('enter_area_acres'), style: const TextStyle(fontSize: 13, color: Color(0xFF5C5C5C))),
               const SizedBox(height: 12),
               TextFormField(
                 controller: ctrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Area in Acres',
-                  suffixText: 'Acres',
+                  labelText: l10n.get('area_in_acres'),
+                  suffixText: l10n.get('acres_unit'),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -63,9 +66,9 @@ class FieldDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Please enter area';
+                  if (v == null || v.trim().isEmpty) return l10n.get('enter_area');
                   final n = double.tryParse(v.trim());
-                  if (n == null || n <= 0) return 'Enter a valid positive number';
+                  if (n == null || n <= 0) return l10n.get('enter_area');
                   return null;
                 },
               ),
@@ -75,13 +78,13 @@ class FieldDetailScreen extends ConsumerWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.get('cancel'))),
           ElevatedButton(
             onPressed: () {
               if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
             },
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20), foregroundColor: Colors.white),
-            child: const Text('Save Acres'),
+            child: Text(l10n.get('save_acres')),
           ),
         ],
       ),
@@ -100,28 +103,31 @@ class FieldDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _editLocation(BuildContext context, WidgetRef ref, FieldModel field) async {
+    final l10n = AppLocalizations.of(context);
     final ctrl = TextEditingController(text: field.locationLabel ?? '');
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.location_on_rounded, color: Color(0xFF1B5E20)),
-            SizedBox(width: 8),
-            Text('Field Location & Reallocation', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const Icon(Icons.location_on_rounded, color: Color(0xFF1B5E20)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l10n.get('field_loc_reallocation'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Update farmland plot location:', style: TextStyle(fontSize: 13, color: Color(0xFF5C5C5C))),
+            Text(l10n.get('update_plot_location'), style: const TextStyle(fontSize: 13, color: Color(0xFF5C5C5C))),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
               decoration: InputDecoration(
-                labelText: 'Location / Plot Name',
+                labelText: l10n.get('location_plot_name'),
                 hintText: 'e.g. North Plot - Block 1',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 focusedBorder: OutlineInputBorder(
@@ -133,11 +139,11 @@ class FieldDetailScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.get('cancel'))),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1B5E20), foregroundColor: Colors.white),
-            child: const Text('Update'),
+            child: Text(l10n.get('update_btn')),
           ),
         ],
       ),
@@ -162,12 +168,13 @@ class FieldDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final fieldAsync = ref.watch(fieldDetailProvider(fieldId));
     final scansAsync = ref.watch(fieldScansProvider(fieldId));
 
     return Scaffold(
       appBar: AppBar(
-        title: fieldAsync.maybeWhen(data: (f) => Text(f.name), orElse: () => const Text('Field')),
+        title: fieldAsync.maybeWhen(data: (f) => Text(f.name), orElse: () => Text(l10n.get('field_label'))),
         actions: [
           fieldAsync.maybeWhen(
             data: (field) => PopupMenuButton<String>(
@@ -183,9 +190,9 @@ class FieldDetailScreen extends ConsumerWidget {
                   }
                 }
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit field')),
-                PopupMenuItem(value: 'delete', child: Text('Delete field')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text(l10n.get('edit_field'))),
+                PopupMenuItem(value: 'delete', child: Text(l10n.get('delete_field'))),
               ],
             ),
             orElse: () => const SizedBox.shrink(),
@@ -194,7 +201,7 @@ class FieldDetailScreen extends ConsumerWidget {
       ),
       body: fieldAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => const Center(child: Text('Unable to load field details.')),
+        error: (e, _) => Center(child: Text(l10n.get('unable_load_field'))),
         data: (field) => RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(fieldDetailProvider(fieldId));
@@ -229,7 +236,7 @@ class FieldDetailScreen extends ConsumerWidget {
                             elevation: 1,
                           ),
                           icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                          label: const Text('Scan this field', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                          label: Text(l10n.get('scan_this_field'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                         ),
                       ),
                     ),
@@ -246,7 +253,7 @@ class FieldDetailScreen extends ConsumerWidget {
                           ),
                           icon: const Icon(Icons.dashboard_customize_rounded, size: 18),
                           label: Text(
-                            'Total Priority Zones (${scansAsync.value?.length ?? 0})',
+                            '${l10n.get('total_priority_zones')} (${scansAsync.value?.length ?? 0})',
                             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -257,11 +264,11 @@ class FieldDetailScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                Text('Scan history', style: Theme.of(context).textTheme.headlineSmall),
+                Text(l10n.get('scan_history'), style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 12),
                 scansAsync.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (_, __) => const Text('Unable to load scan history.'),
+                  error: (_, __) => Text(l10n.get('unable_load_history')),
                   data: (scans) {
                     if (scans.isEmpty) {
                       return const _NoScansCard();
@@ -290,17 +297,18 @@ class FieldDetailScreen extends ConsumerWidget {
   }
 
   Future<bool?> _confirmDelete(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete field?'),
-        content: const Text('All scans associated with this field will also be deleted. This cannot be undone.'),
+        title: Text(l10n.get('delete_field_q')),
+        content: Text(l10n.get('delete_field_desc')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.get('cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Delete'),
+            child: Text(l10n.get('delete')),
           ),
         ],
       ),
@@ -355,8 +363,8 @@ class _FieldInfoCard extends StatelessWidget {
           _InfoRow(
             icon: Icons.straighten_rounded,
             iconAsset: 'assets/images/add_field_area.png',
-            label: 'Area',
-            value: '${acres.toStringAsFixed(2)} Acres (${hectares.toStringAsFixed(2)} ha)',
+            label: AppLocalizations.of(context).get('area_label'),
+            value: '${acres.toStringAsFixed(2)} ${AppLocalizations.of(context).get('acres_unit')} (${hectares.toStringAsFixed(2)} ha)',
             trailing: InkWell(
               onTap: onEditAcres,
               borderRadius: BorderRadius.circular(6),
@@ -367,12 +375,12 @@ class _FieldInfoCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFFC8E6C9)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.edit_rounded, size: 13, color: Color(0xFF1B5E20)),
-                    SizedBox(width: 4),
-                    Text('Edit Acres', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20))),
+                    const Icon(Icons.edit_rounded, size: 13, color: Color(0xFF1B5E20)),
+                    const SizedBox(width: 4),
+                    Text(AppLocalizations.of(context).get('edit_acres'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20))),
                   ],
                 ),
               ),
@@ -384,7 +392,7 @@ class _FieldInfoCard extends StatelessWidget {
           _InfoRow(
             icon: Icons.location_on_rounded,
             iconAsset: 'assets/images/add_field_loc_input.png',
-            label: 'Location & Reallocation',
+            label: AppLocalizations.of(context).get('field_loc_reallocation'),
             value: field.locationLabel ?? 'Farmland Plot 1 (Active)',
             trailing: InkWell(
               onTap: onEditLocation,
@@ -396,12 +404,12 @@ class _FieldInfoCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: const Color(0xFFC8E6C9)),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.edit_location_alt_rounded, size: 13, color: Color(0xFF1B5E20)),
-                    SizedBox(width: 4),
-                    Text('Reallocate', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20))),
+                    const Icon(Icons.edit_location_alt_rounded, size: 13, color: Color(0xFF1B5E20)),
+                    const SizedBox(width: 4),
+                    Text(AppLocalizations.of(context).get('reallocate'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20))),
                   ],
                 ),
               ),
@@ -421,8 +429,8 @@ class _FieldInfoCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Scanned Image Reallocation Points:',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF4A7A4A))),
+                  Text(AppLocalizations.of(context).get('scanned_reallocation_pts'),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF4A7A4A))),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -459,11 +467,11 @@ class _FieldInfoCard extends StatelessWidget {
 
           if (field.plantingDate != null) ...[
             const Divider(height: 20, color: Color(0xFFF0F4F0)),
-            _InfoRow(icon: Icons.calendar_today_rounded, label: 'Planted', value: DateFormatter.formatDate(field.plantingDate!)),
+            _InfoRow(icon: Icons.calendar_today_rounded, label: AppLocalizations.of(context).get('planted_label'), value: DateFormatter.formatDate(field.plantingDate!)),
           ],
           if (field.notes != null && field.notes!.isNotEmpty) ...[
             const Divider(height: 20, color: Color(0xFFF0F4F0)),
-            _InfoRow(icon: Icons.notes_rounded, label: 'Notes', value: field.notes!),
+            _InfoRow(icon: Icons.notes_rounded, label: AppLocalizations.of(context).get('notes_label'), value: field.notes!),
           ],
         ],
       ),
@@ -603,8 +611,8 @@ class _TotalPriorityZonesSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Total Priority Zones',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1A1A1A))),
+                        Text(AppLocalizations.of(context).get('total_priority_zones'),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1A1A1A))),
                         const SizedBox(height: 2),
                         Text('${field.name} (${AppLocalizations.of(context).translateCrop(field.cropType)}) • ${scans.length} Zones',
                             style: const TextStyle(fontSize: 12.5, color: Color(0xFF5C5C5C), fontWeight: FontWeight.w500)),
@@ -978,19 +986,19 @@ class _NoScansCard extends StatelessWidget {
             child: const Icon(Icons.photo_camera_outlined, size: 28, color: Color(0xFF2D6A4F)),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'No scans yet',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).get('no_scans_yet'),
+            style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1B4332),
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Use the Scan button above to capture and analyse this field.',
+          Text(
+            AppLocalizations.of(context).get('no_scans_field_desc'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 13,
               color: Color(0xFF6B8F71),
               height: 1.4,

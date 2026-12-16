@@ -170,10 +170,11 @@ class GeminiWeedDetectionService implements WeedDetectionService {
     http.Response? response;
     for (int attempt = 0; attempt < 2; attempt++) {
       try {
+        final headers = await EdgeProxyClient.authHeaders();
         response = await http
             .post(
               Uri.parse(_groqUrl),
-              headers: EdgeProxyClient.authHeaders(),
+              headers: headers,
               body: utf8.encode(body),
             )
             .timeout(const Duration(seconds: 35));

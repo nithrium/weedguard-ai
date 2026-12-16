@@ -141,7 +141,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         }
       }
     } catch (_) {}
-    return fallback != null ? _cleanPlaceName(fallback) : 'Your Location';
+    return fallback != null ? _cleanPlaceName(fallback) : AppLocalizations.of(context).get('your_location');
   }
 
   Future<void> _fetchWeatherForCoords(double lat, double lon, {String? cityName}) async {
@@ -197,7 +197,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         resolvedCity = reverseName ??
             (json['name'] != null
                 ? _cleanPlaceName(json['name'] as String)
-                : 'Your Location');
+                : AppLocalizations.of(context).get('your_location'));
       }
 
       setState(() {

@@ -215,23 +215,50 @@ class SprayWindowService {
     String? cropType,
   }) async {
     try {
-      final headers = await EdgeProxyClient.authHeaders();
-      final res = await http
-          .post(
-            Uri.parse(EdgeProxyClient.weatherUrl),
-            headers: headers,
-            body: jsonEncode({
-              'action': 'forecast',
-              'lat': lat,
-              'lon': lon,
-              'cnt': 8,
+      final cacheKey = 'forecast_cache_${lat.toStringAsFixed(2)}_${lon.toStringAsFixed(2)}';
+      String? body;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final cachedRaw = prefs.getString(cacheKey);
+        if (cachedRaw != null) {
+          final cached = jsonDecode(cachedRaw) as Map<String, dynamic>;
+          final ts = (cached['ts'] as num?)?.toInt() ?? 0;
+          final ageMs = DateTime.now().millisecondsSinceEpoch - ts;
+          if (ageMs >= 0 && ageMs < 20 * 60 * 1000) {
+            body = cached['body'] as String?;
+          }
+        }
+      } catch (_) {}
+
+      if (body == null) {
+        final headers = await EdgeProxyClient.authHeaders();
+        final res = await http
+            .post(
+              Uri.parse(EdgeProxyClient.weatherUrl),
+              headers: headers,
+              body: jsonEncode({
+                'action': 'forecast',
+                'lat': lat,
+                'lon': lon,
+                'cnt': 8,
+              }),
+            )
+            .timeout(const Duration(seconds: 8));
+        if (res.statusCode != 200) {
+          return null;
+        }
+        body = res.body;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            cacheKey,
+            jsonEncode({
+              'ts': DateTime.now().millisecondsSinceEpoch,
+              'body': body,
             }),
-          )
-          .timeout(const Duration(seconds: 8));
-      if (res.statusCode != 200) {
-        return null;
+          );
+        } catch (_) {}
       }
-      final body = res.body;
 
       final json = jsonDecode(body) as Map<String, dynamic>;
       final list = (json['list'] as List?) ?? [];

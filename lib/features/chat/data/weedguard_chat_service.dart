@@ -387,8 +387,9 @@ $greetingInstruction
           payload['reasoning_format'] = 'hidden';
         }
 
+        final headers = await EdgeProxyClient.authHeaders();
         final request = http.Request('POST', Uri.parse(_groqUrl))
-          ..headers.addAll(EdgeProxyClient.authHeaders())
+          ..headers.addAll(headers)
           ..bodyBytes = utf8.encode(jsonEncode(payload));
 
         final streamed = await activeClient.send(request).timeout(const Duration(seconds: 15));
@@ -707,10 +708,11 @@ Translate the following agronomy response 100% into natural, clear $targetLang s
             payload['reasoning_format'] = 'hidden';
           }
 
+          final headers = await EdgeProxyClient.authHeaders();
           final response = await activeClient
               .post(
                 Uri.parse(_groqUrl),
-                headers: EdgeProxyClient.authHeaders(),
+                headers: headers,
                 body: utf8.encode(jsonEncode(payload)),
               )
               .timeout(const Duration(seconds: 15));
