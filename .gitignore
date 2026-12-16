@@ -1,6 +1,10 @@
 # Environment / secrets
 .env
 *.env
+**/android/key.properties
+*.jks
+*.keystore
+!android/debug.keystore
 
 # Dart / Flutter
 .dart_tool/
