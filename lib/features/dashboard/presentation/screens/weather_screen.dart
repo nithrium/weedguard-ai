@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/services/edge_proxy_client.dart';
 import 'dashboard_screen.dart';
@@ -59,7 +60,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   void initState() {
     super.initState();
     final prefetched = widget.initialData ?? ref.read(weatherProvider).valueOrNull;
-    if (prefetched != null && prefetched.isNotEmpty) {
+    if (prefetched != null && prefetched.isNotEmpty && prefetched['is_fallback'] != true) {
       _weatherData = prefetched;
       _currentCity = prefetched['city'] as String? ?? '';
       _lat = (prefetched['lat'] as num?)?.toDouble() ?? _lat;
@@ -152,18 +153,23 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
     try {
       final headers = await EdgeProxyClient.authHeaders();
-      final res = await http.post(
-        Uri.parse(EdgeProxyClient.weatherUrl),
-        headers: headers,
-        body: jsonEncode({
-          'action': 'current',
-          'lat': lat,
-          'lon': lon,
-        }),
-      );
-      final body = res.body;
+      final needsReverse = cityName == null || cityName.isEmpty;
+      final res = await http
+          .post(
+            Uri.parse(EdgeProxyClient.weatherUrl),
+            headers: headers,
+            body: jsonEncode({
+              'action': needsReverse ? 'current_and_reverse' : 'current',
+              'lat': lat,
+              'lon': lon,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
-      final json = jsonDecode(body) as Map<String, dynamic>;
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final json = needsReverse
+          ? ((decoded['weather'] as Map<String, dynamic>?) ?? decoded)
+          : decoded;
       if (json['cod'] != 200 && json['cod'] != '200') {
         throw Exception(json['message'] ?? 'Unable to fetch weather');
       }
@@ -179,7 +185,19 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
       String resolvedCity = cityName ?? '';
       if (resolvedCity.isEmpty) {
-        resolvedCity = await _resolveCityName(lat, lon, json['name'] as String?);
+        final geoList = decoded['reverse'] as List?;
+        String? reverseName;
+        if (geoList != null && geoList.isNotEmpty) {
+          final first = geoList.first as Map<String, dynamic>?;
+          final name = first?['name'] as String?;
+          if (name != null && name.trim().isNotEmpty) {
+            reverseName = _cleanPlaceName(name);
+          }
+        }
+        resolvedCity = reverseName ??
+            (json['name'] != null
+                ? _cleanPlaceName(json['name'] as String)
+                : 'Your Location');
       }
 
       setState(() {
@@ -289,21 +307,47 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         perm = await Geolocator.requestPermission();
       }
 
-      Position? pos;
+      double? targetLat;
+      double? targetLon;
       if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) {
+        Position? lastPos;
         try {
-          pos = await Geolocator.getCurrentPosition(
-            desiredAccuracy: LocationAccuracy.medium,
-            timeLimit: const Duration(seconds: 5),
-          );
-        } catch (_) {
-          pos = await Geolocator.getLastKnownPosition();
+          lastPos = await Geolocator.getLastKnownPosition();
+        } catch (_) {}
+
+        final isFreshLastPos = lastPos != null &&
+            DateTime.now().difference(lastPos.timestamp).inMinutes < 10;
+
+        if (isFreshLastPos) {
+          targetLat = lastPos.latitude;
+          targetLon = lastPos.longitude;
+        } else {
+          try {
+            final pos = await Geolocator.getCurrentPosition(
+              desiredAccuracy: LocationAccuracy.low,
+              timeLimit: const Duration(seconds: 6),
+            );
+            targetLat = pos.latitude;
+            targetLon = pos.longitude;
+          } catch (_) {
+            if (lastPos != null) {
+              targetLat = lastPos.latitude;
+              targetLon = lastPos.longitude;
+            }
+          }
         }
       }
 
+      final prefs = await SharedPreferences.getInstance();
+      if (targetLat != null && targetLon != null) {
+        await prefs.setDouble('last_real_lat', targetLat);
+        await prefs.setDouble('last_real_lon', targetLon);
+      } else {
+        targetLat = prefs.getDouble('last_real_lat') ?? _lat;
+        targetLon = prefs.getDouble('last_real_lon') ?? _lon;
+      }
+
       _searchCtrl.clear();
-      final targetLat = pos?.latitude ?? _lat;
-      final targetLon = pos?.longitude ?? _lon;
       await _fetchWeatherForCoords(targetLat, targetLon);
     } catch (_) {
       // Fallback to active coordinates

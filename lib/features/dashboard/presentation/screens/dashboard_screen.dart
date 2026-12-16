@@ -58,78 +58,92 @@ final weatherProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   try {
     double? lat;
     double? lon;
+    bool isFallback = false;
 
     try {
-      LocationPermission perm = await Geolocator.checkPermission();
+      final perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) {
+        Position? lastPos;
         try {
-          final lastPos = await Geolocator.getLastKnownPosition();
-          if (lastPos != null) {
-            lat = lastPos.latitude;
-            lon = lastPos.longitude;
-          }
+          lastPos = await Geolocator.getLastKnownPosition();
         } catch (_) {}
 
-        if (lat == null || lon == null) {
+        final isFreshLastPos = lastPos != null &&
+            DateTime.now().difference(lastPos.timestamp).inMinutes < 15;
+
+        if (isFreshLastPos) {
+          lat = lastPos.latitude;
+          lon = lastPos.longitude;
+        } else {
           try {
+            // Low accuracy uses Wi-Fi / cell towers (~0.3-1s) instead of slow cold GPS lock
             final pos = await Geolocator.getCurrentPosition(
-              desiredAccuracy: LocationAccuracy.medium,
-              timeLimit: const Duration(seconds: 4),
+              desiredAccuracy: LocationAccuracy.low,
+              timeLimit: const Duration(seconds: 6),
             );
             lat = pos.latitude;
             lon = pos.longitude;
-          } catch (_) {}
+          } catch (_) {
+            if (lastPos != null) {
+              lat = lastPos.latitude;
+              lon = lastPos.longitude;
+            }
+          }
         }
       }
     } catch (_) {
       // GPS unavailable or timed out
     }
 
+    final prefs = await SharedPreferences.getInstance();
+    if (lat != null && lon != null) {
+      await prefs.setDouble('last_real_lat', lat);
+      await prefs.setDouble('last_real_lon', lon);
+    } else {
+      final savedLat = prefs.getDouble('last_real_lat');
+      final savedLon = prefs.getDouble('last_real_lon');
+      if (savedLat != null && savedLon != null) {
+        lat = savedLat;
+        lon = savedLon;
+      } else {
+        isFallback = true;
+      }
+    }
+
     final effectiveLat = lat ?? 12.9716;
     final effectiveLon = lon ?? 77.5946;
 
     final headers = await EdgeProxyClient.authHeaders();
-    final res = await http.post(
-      Uri.parse(EdgeProxyClient.weatherUrl),
-      headers: headers,
-      body: jsonEncode({
-        'action': 'current',
-        'lat': effectiveLat,
-        'lon': effectiveLon,
-      }),
-    );
-    final body = res.body;
-
-    // Reverse geocode to get natural place name
-    String? resolvedCity;
-    if (lat != null && lon != null) {
-      try {
-        final geoRes = await http.post(
+    final res = await http
+        .post(
           Uri.parse(EdgeProxyClient.weatherUrl),
           headers: headers,
           body: jsonEncode({
-            'action': 'reverse',
-            'lat': lat,
-            'lon': lon,
+            'action': 'current_and_reverse',
+            'lat': effectiveLat,
+            'lon': effectiveLon,
           }),
-        );
-        final geoList = jsonDecode(geoRes.body) as List?;
-        if (geoList != null && geoList.isNotEmpty) {
-          final first = geoList.first as Map<String, dynamic>?;
-          final placeName = first?['name'] as String?;
-          if (placeName != null && placeName.trim().isNotEmpty) {
-            resolvedCity = _cleanWeatherPlaceName(placeName);
-          }
-        }
-      } catch (_) {}
+        )
+        .timeout(const Duration(seconds: 10));
+
+    final combined = jsonDecode(res.body) as Map<String, dynamic>;
+    final json = (combined['weather'] as Map<String, dynamic>?) ?? combined;
+    final geoList = combined['reverse'] as List?;
+
+    String? resolvedCity;
+    if (geoList != null && geoList.isNotEmpty) {
+      final first = geoList.first as Map<String, dynamic>?;
+      final placeName = first?['name'] as String?;
+      if (placeName != null && placeName.trim().isNotEmpty) {
+        resolvedCity = _cleanWeatherPlaceName(placeName);
+      }
     }
 
-    final json = jsonDecode(body) as Map<String, dynamic>;
-    final main   = json['main']    as Map<String, dynamic>?;
-    final wind   = json['wind']    as Map<String, dynamic>?;
+    final main    = json['main']    as Map<String, dynamic>?;
+    final wind    = json['wind']    as Map<String, dynamic>?;
     final weather = (json['weather'] as List?)?.first as Map<String, dynamic>?;
-    final clouds = json['clouds']  as Map<String, dynamic>?;
-    final sys    = json['sys']     as Map<String, dynamic>?;
+    final clouds  = json['clouds']  as Map<String, dynamic>?;
+    final sys     = json['sys']     as Map<String, dynamic>?;
     final cityName = resolvedCity ?? _cleanWeatherPlaceName(json['name'] as String? ?? 'Bengaluru');
 
     return {
@@ -148,6 +162,7 @@ final weatherProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
       'country':    sys?['country'],
       'lat':        effectiveLat,
       'lon':        effectiveLon,
+      'is_fallback': isFallback,
     };
   } catch (_) { return null; }
 });
