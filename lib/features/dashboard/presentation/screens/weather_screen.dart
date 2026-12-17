@@ -519,17 +519,44 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     final advisory = _calculateSprayAdvisory(context, temp, wind, humidity, condition);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F7),
+      backgroundColor: const Color(0xFFF3F7F4),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1B4332),
+        backgroundColor: const Color(0xFF14422C),
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text(
-          AppLocalizations.of(context).weatherSprayAdvisory,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF123D28), Color(0xFF1F5D3F)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Image.asset('assets/images/ar_spray_window.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).weatherSprayAdvisory,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17.5, letterSpacing: 0.1),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => context.pop(),
         ),
       ),
@@ -676,13 +703,22 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
                         return ListTile(
                           dense: true,
-                          leading: const Icon(Icons.location_on_outlined, color: Color(0xFF2D6A4F), size: 20),
+                          leading: Container(
+                            width: 32,
+                            height: 32,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF7EC),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Image.asset('assets/images/add_field_loc_input.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+                          ),
                           title: Text(
                             name,
                             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF1B4332)),
                           ),
                           subtitle: Text(
-                            '$state, India',
+                            '$state${state.isNotEmpty && (item['country'] as String? ?? '').isNotEmpty ? ', ' : ''}${item['country'] ?? 'India'}',
                             style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B8F71)),
                           ),
                           onTap: () {
@@ -711,6 +747,42 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     );
   }
 
+  String _weatherIconAsset(String condition) {
+    final lower = condition.toLowerCase();
+    if (lower.contains('rain') || lower.contains('drizzle') || lower.contains('thunderstorm')) {
+      return 'assets/images/wx_rainy.png';
+    }
+    if (lower.contains('cloud') || lower.contains('mist') || lower.contains('haze') || lower.contains('fog')) {
+      return 'assets/images/wx_partly_cloudy.png';
+    }
+    return 'assets/images/wx_sunny.png';
+  }
+
+  List<Color> _weatherGradient(String condition) {
+    final lower = condition.toLowerCase();
+    if (lower.contains('rain') || lower.contains('drizzle') || lower.contains('thunderstorm')) {
+      return const [Color(0xFF1B3A4B), Color(0xFF274C5E), Color(0xFF3A6B7E)];
+    }
+    if (lower.contains('cloud') || lower.contains('mist') || lower.contains('haze')) {
+      return const [Color(0xFF1A4338), Color(0xFF2B6150), Color(0xFF3E7E69)];
+    }
+    return const [Color(0xFF14422C), Color(0xFF236647), Color(0xFF34875E)];
+  }
+
+  int _computeViabilityPercent(double temp, double wind, double humidity, String condition) {
+    final c = condition.toLowerCase();
+    if (c.contains('rain') || c.contains('drizzle') || c.contains('thunderstorm')) return 15;
+    int score = 100;
+    if (wind > 4.0) score -= 45;
+    else if (wind > 2.8) score -= 18;
+    if (temp > 34) score -= 35;
+    else if (temp > 30) score -= 15;
+    else if (temp < 12) score -= 20;
+    if (humidity < 40) score -= 20;
+    else if (humidity > 85) score -= 15;
+    return score.clamp(10, 98);
+  }
+
   Widget _buildWeatherCard(BuildContext context, double temp, String desc, String condition, double wind, double humidity, [String? cityName]) {
     final l10n = AppLocalizations.of(context);
     final displayName = (cityName != null && cityName.isNotEmpty)
@@ -718,152 +790,22 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         : (_currentCity.isNotEmpty ? _currentCity : l10n.currentLocation);
     final translatedCond = l10n.translateWeatherCondition(condition);
     final translatedDesc = l10n.translateWeatherDescription(desc);
+    final weatherAsset = _weatherIconAsset(condition);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1B4332), Color(0xFF2D6A4F), Color(0xFF40916C)],
+        gradient: LinearGradient(
+          colors: _weatherGradient(condition),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1B4332).withOpacity(0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.location_on_rounded, color: Color(0xFF95D5B2), size: 18),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  displayName,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: -0.2,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  translatedCond,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                '${temp.round()}°C',
-                style: const TextStyle(
-                  fontSize: 52,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    translatedDesc.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF95D5B2),
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${l10n.feelsLike} ${((_weatherData?['feels_like'] as num?)?.toDouble() ?? temp).round()}°C',
-                    style: const TextStyle(fontSize: 13, color: Colors.white70),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildWeatherMiniStat(Icons.water_drop_outlined, l10n.humidity, '${humidity.round()}%'),
-                _buildWeatherDivider(),
-                _buildWeatherMiniStat(Icons.air_rounded, l10n.windSpeed, '${wind.toStringAsFixed(1)} m/s'),
-                _buildWeatherDivider(),
-                _buildWeatherMiniStat(Icons.compress_rounded, l10n.pressure, '${_weatherData?['pressure'] ?? 1012} hPa'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWeatherDivider() {
-    return Container(height: 28, width: 1, color: Colors.white24);
-  }
-
-  Widget _buildWeatherMiniStat(IconData icon, String label, String value) {
-    return Column(
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: const Color(0xFF95D5B2)),
-            const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-      ],
-    );
-  }
-
-  Widget _buildSprayAdvisoryCard(BuildContext context, Map<String, dynamic> advisory, double temp, double wind, double humidity) {
-    final l10n = AppLocalizations.of(context);
-    final badgeColor = advisory['badgeColor'] as Color;
-    final bgColor = advisory['bgColor'] as Color;
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: badgeColor.withOpacity(0.3), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
+            color: const Color(0xFF14422C).withValues(alpha: 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -874,18 +816,189 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.location_on_rounded, color: Color(0xFFA8E6C3), size: 16),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  displayName,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    letterSpacing: -0.2,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                ),
+                child: Text(
+                  translatedCond,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${temp.round()}°C',
+                      style: const TextStyle(
+                        fontSize: 54,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        height: 1,
+                        letterSpacing: -1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      translatedDesc.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFA8E6C3),
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${l10n.feelsLike} ${((_weatherData?['feels_like'] as num?)?.toDouble() ?? temp).round()}°C',
+                      style: const TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 96,
+                height: 96,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Image.asset(weatherAsset, fit: BoxFit.contain, filterQuality: FilterQuality.high),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildWeatherMiniStat('assets/images/wx_humidity.png', l10n.humidity, '${humidity.round()}%'),
+                _buildWeatherDivider(),
+                _buildWeatherMiniStat('assets/images/wx_wind.png', l10n.windSpeed, '${wind.toStringAsFixed(1)} m/s'),
+                _buildWeatherDivider(),
+                _buildWeatherMiniStat('assets/images/wx_pressure.png', l10n.pressure, '${_weatherData?['pressure'] ?? 1012} hPa'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeatherDivider() {
+    return Container(height: 32, width: 1, color: Colors.white24);
+  }
+
+  Widget _buildWeatherMiniStat(String iconAsset, String label, String value) {
+    return Column(
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            shape: BoxShape.circle,
+          ),
+          child: Image.asset(iconAsset, fit: BoxFit.contain, filterQuality: FilterQuality.high),
+        ),
+        const SizedBox(height: 5),
+        Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.white70, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white)),
+      ],
+    );
+  }
+
+  Widget _buildSprayAdvisoryCard(BuildContext context, Map<String, dynamic> advisory, double temp, double wind, double humidity) {
+    final l10n = AppLocalizations.of(context);
+    final badgeColor = advisory['badgeColor'] as Color;
+    final bgColor = advisory['bgColor'] as Color;
+    final isGood = advisory['isGood'] as bool;
+    final condition = (_weatherData?['main'] as String?) ?? 'Clear';
+    final score = _computeViabilityPercent(temp, wind, humidity, condition);
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: badgeColor.withValues(alpha: 0.28), width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: badgeColor.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(7, 5, 11, 5),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      advisory['isGood'] ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-                      color: badgeColor,
-                      size: 16,
+                    Image.asset(
+                      isGood ? 'assets/images/ar_healthy_shield.png' : 'assets/images/ar_spray_window.png',
+                      width: 18,
+                      height: 18,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -901,19 +1014,29 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.science_outlined, color: Color(0xFF2D6A4F), size: 20),
+              Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF7EC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFC8E6C9)),
+                ),
+                child: Image.asset('assets/images/wx_sprayer.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+              ),
             ],
           ),
           const SizedBox(height: 14),
           Text(
             advisory['title'],
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 16.5,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1B4332),
+              color: Color(0xFF132A18),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             advisory['advice'],
             style: const TextStyle(
@@ -923,18 +1046,68 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          // Spray Viability Meter
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FBF8),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE3EFE5)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Spray Viability Score',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF3E5E49)),
+                    ),
+                    Text(
+                      '$score%',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: badgeColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: score / 100.0,
+                    minHeight: 7,
+                    backgroundColor: const Color(0xFFE6EEE7),
+                    valueColor: AlwaysStoppedAnimation<Color>(badgeColor),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF4F9F4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFD8F3DC)),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFF0F9F2), Color(0xFFF8FCF9)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFCDE9D4)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.schedule_rounded, color: Color(0xFF2D6A4F), size: 18),
-                const SizedBox(width: 8),
+                Container(
+                  width: 30,
+                  height: 30,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: const Color(0xFFCDE9D4)),
+                  ),
+                  child: Image.asset('assets/images/ar_spray_window.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -943,14 +1116,14 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
                         l10n.recommendedSprayWindow,
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF2D6A4F),
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1E563B),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         advisory['bestTime'],
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B4332), height: 1.35),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF1B4332), height: 1.35, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -969,13 +1142,13 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE8F0E8)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE0ECE2)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: const Color(0xFF14422C).withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -985,26 +1158,44 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.tips_and_updates_outlined, color: Color(0xFF2D6A4F), size: 20),
-              const SizedBox(width: 8),
-              Text(
-                l10n.agronomySprayRules,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF1B4332)),
+              Container(
+                width: 34,
+                height: 34,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFFE082)),
+                ),
+                child: Image.asset('assets/images/farming_tip_bulb.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.agronomySprayRules,
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: Color(0xFF132A18)),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 14),
           _buildBulletItem(
+            'assets/images/wx_sunny.png',
+            const Color(0xFFFFF8E1),
             l10n.sprayRuleTempTitle,
             l10n.sprayRuleTempDesc,
           ),
           const SizedBox(height: 10),
           _buildBulletItem(
+            'assets/images/wx_wind.png',
+            const Color(0xFFE0F7FA),
             l10n.sprayRuleWindTitle,
             l10n.sprayRuleWindDesc,
           ),
           const SizedBox(height: 10),
           _buildBulletItem(
+            'assets/images/wx_humidity.png',
+            const Color(0xFFE3F2FD),
             l10n.sprayRuleMoistureTitle,
             l10n.sprayRuleMoistureDesc,
           ),
@@ -1013,37 +1204,46 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
     );
   }
 
-  Widget _buildBulletItem(String title, String desc) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          margin: const EdgeInsets.only(top: 4),
-          width: 6,
-          height: 6,
-          decoration: const BoxDecoration(
-            color: Color(0xFF2D6A4F),
-            shape: BoxShape.circle,
+  Widget _buildBulletItem(String iconAsset, Color tint, String title, String desc) {
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFAFDFB),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE8F0EA)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Image.asset(iconAsset, fit: BoxFit.contain, filterQuality: FilterQuality.high),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1B4332)),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                desc,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF6B8F71), height: 1.35),
-              ),
-            ],
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF1B4332)),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  desc,
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF5D7A66), height: 1.4),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
