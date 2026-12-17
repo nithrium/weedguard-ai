@@ -27,11 +27,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       final repo = AuthRepository(Supabase.instance.client);
       await repo.sendPasswordResetEmail(_emailCtrl.text.trim());
-      setState(() => _sent = true);
+      if (mounted) setState(() => _sent = true);
     } on AppError catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Failed to send reset link. Please try again.');
+      if (mounted) setState(() => _error = 'Failed to send reset link. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

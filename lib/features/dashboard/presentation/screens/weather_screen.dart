@@ -271,6 +271,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
                 : AppLocalizations.of(context).get('your_location'));
       }
 
+      if (!mounted) return;
       setState(() {
         _lat = lat;
         _lon = lon;
@@ -294,6 +295,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _error = AppLocalizations.of(context).weatherLoadError;
@@ -335,6 +337,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       final clouds = json['clouds'] as Map<String, dynamic>?;
       final sys = json['sys'] as Map<String, dynamic>?;
 
+      if (!mounted) return;
       setState(() {
         _currentCity = json['name'] as String? ?? cityName;
         _lat = (coord?['lat'] as num?)?.toDouble() ?? _lat;
@@ -358,6 +361,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         _isLoading = false;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _error = AppLocalizations.of(context).locationNotFound;
@@ -418,9 +422,11 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
         targetLon = prefs.getDouble('last_real_lon') ?? _lon;
       }
 
+      if (!mounted) return;
       _searchCtrl.clear();
       await _fetchWeatherForCoords(targetLat, targetLon);
     } catch (_) {
+      if (!mounted) return;
       // Fallback to active coordinates
       await _fetchWeatherForCoords(_lat, _lon, cityName: _currentCity);
     }

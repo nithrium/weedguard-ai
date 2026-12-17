@@ -50,9 +50,9 @@ class _LoginScreenState extends State<LoginScreen> {
         context.go('/');
       }
     } on AppError catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'Google sign in failed. Please try again.');
+      if (mounted) setState(() => _error = 'Google sign in failed. Please try again.');
     } finally {
       if (mounted) setState(() => _googleLoading = false);
     }

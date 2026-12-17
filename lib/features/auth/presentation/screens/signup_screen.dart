@@ -53,9 +53,9 @@ class _SignupScreenState extends State<SignupScreen> {
         context.go('/');
       }
     } on AppError catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'Google sign up failed. Please try again.');
+      if (mounted) setState(() => _error = 'Google sign up failed. Please try again.');
     } finally {
       if (mounted) setState(() => _googleLoading = false);
     }
@@ -71,11 +71,11 @@ class _SignupScreenState extends State<SignupScreen> {
         password: _passwordCtrl.text,
         fullName: _nameCtrl.text.trim(),
       );
-      setState(() => _success = true);
+      if (mounted) setState(() => _success = true);
     } on AppError catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      setState(() => _error = 'Sign up failed. Please try again.');
+      if (mounted) setState(() => _error = 'Sign up failed. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

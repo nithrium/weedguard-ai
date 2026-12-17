@@ -61,6 +61,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       _precached = true;
       precacheImage(const AssetImage('assets/images/splash_bg.png'), context);
       precacheImage(const AssetImage('assets/images/app_icon.png'), context);
+      precacheImage(const AssetImage('assets/images/login_bg.png'), context);
+      precacheImage(const AssetImage('assets/images/dashboard_hero.png'), context);
     }
   }
 
