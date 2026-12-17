@@ -66,7 +66,7 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 ### 🌿 1. AI Weed Vision & Sequential Zone Allocation
 - **Computer Vision Detection:** Real-time multi-weed detection with bounding box annotations and confidence ratings.
 - **Smart Sequential Zone Assignment:** The first scan in a field is designated **Zone A**, subsequent scans of the same field or crop become **Zone B**, **Zone C**, etc., preserving zone integrity upon re-analysis.
-- **Visual Overlay & Dynamic Crop Icons:** Color-coded CV corner-bracket detection overlays (`Crop` in green, `Weed` in red) with collision-free labels, plus crop-specific realistic icons across Add Field, Field Cards, Field Detail, and Analysis Results.
+- **Visual Overlay & Redesigned Analysis Results UI:** Color-coded CV corner-bracket detection overlays (`Crop` in green, `Weed` in red) with collision-free labels, crop-specific realistic icons, and a polished Analysis Results screen featuring custom 3D agronomy icons (`ar_weed_target`, `ar_infestation_gauge`, `ar_read_aloud`, `ar_spray_window`, `ar_healthy_shield`, `ar_zone_map`), an elevated metrics dashboard card, and a docked WhatsApp/PDF/Zone action bar.
 - **Single-Page Agronomy PDF Reports:** Crisp 1-page shareable PDF reports with EXIF-oriented high-res scan snapshots, species breakdown, herbicide prescriptions, and KVK safety guidelines.
 - **Smart Crop/Weed/Weather Spray Alerts:** Dashboard spray-window monitor combining crop sensitivity, detected weeds, GPS location, and live OpenWeatherMap 3-hour forecasts to trigger system and in-app notifications.
 - **Natural Voice Assistant & Multilingual UI:** Shared `NaturalTtsHelper` neural/network TTS voice across Voice Chat, Text Chat, and Analysis Result Read Aloud, with native localized UI in Kannada, Hindi, and English.
@@ -111,6 +111,7 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 ### 🌦️ 9. Spray-Window Weather Intelligence
 - Real-time weather audit calculating an **Optimal Spray Score (0–100%)**.
 - Considers wind drift velocity, ambient temperature, humidity, and 3-hour rainfastness probability.
+- **Fast Single-Call Edge Proxy & Live Town/Village Search:** Fetches current weather + reverse-geocoded place name in one `weather` Edge Function call, caches 3-hour forecasts for 20 minutes, persists real GPS coordinates across timeouts, and provides debounced live geocoding autocomplete for smaller towns and villages.
 
 ### 📄 10. Agronomy PDF Report Generation
 - Generates downloadable and shareable PDF diagnostic reports containing image evidence, detected species, dosage recommendations, and safety precautions.
@@ -120,7 +121,7 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 - **Persistent Conversation Memory & Dynamic Suggestions:** Remembers previous turns across both Text Chat and Voice AI Chat (including across app restarts), and dynamically updates quick-suggestion chips based on the active crop, weed, or topic in English, Kannada, and Hindi.
 - **Hands-Free Voice AI Screen:** Features a scenic agricultural UI, live transcript card, conversation history drawer, replay button, `Auto-Mic On/Off` toggle, and TTS speed selector (`0.85x` / `1.0x` / `1.15x`) with natural agronomy unit pronunciation.
 - **Live Farm, Scan & Weather Context:** Injects the user's saved fields, latest scan results, and live OpenWeatherMap local weather + spray-window suitability so farmers can ask *"What is the weather?"* or *"Can I spray today?"* directly by voice.
-- **Voice Navigation, Offline Fallback & Auto-Exit:** Supports hands-free voice commands (*"Open scanner"*, *"Open history"*, *"Open fields"*, *"Switch to Kannada/Hindi"*), falls back to `OfflineAgronomyKb` when offline, and speaks a polite farewell and exits automatically on goodbye cues (*"bye"*, *"ಸಾಕು"*, *"अलविदा"*).
+- **Voice Navigation, Localized Offline Fallback & Auto-Exit:** Supports hands-free voice commands (*"Open scanner"*, *"Open history"*, *"Open fields"*, *"Switch to Kannada/Hindi"*), falls back to `OfflineAgronomyKb` in **English, Kannada, and Hindi** across both **Text Chat** and **Voice Chat** when offline or unreachable, and speaks a polite farewell and exits automatically on goodbye cues (*"bye"*, *"ಸಾಕು"*, *"अलविदा"*).
 
 ---
 
@@ -265,7 +266,8 @@ flutter run \
 
 ## 🔒 Security & Data Integrity
 
-- **Zero Client-Side Third-Party API Keys (Supabase Edge Functions):** All Groq AI (Vision, Text Chat, Voice AI) and OpenWeatherMap requests are proxied through JWT-verified Supabase Edge Functions (`groq-proxy` and `weather`). Secrets (`GROQ_API_KEY`, `GROQ_VISION_API_KEY`, `OPENWEATHER_API_KEY`) are stored strictly server-side in Supabase and never shipped inside the APK.
+- **Zero Client-Side Third-Party API Keys (Supabase Edge Functions):** All Groq AI (Vision, Text Chat, Voice AI) and OpenWeatherMap requests are proxied through JWT-verified Supabase Edge Functions (`groq-proxy` and `weather`) with automatic JWT session refresh in `EdgeProxyClient`. Secrets (`GROQ_API_KEY`, `GROQ_VISION_API_KEY`, `OPENWEATHER_API_KEY`) are stored strictly server-side in Supabase and never shipped inside the APK.
+- **Play Store & CI/CD Release Signing:** Configured `targetSdk 35`, `compileSdk 36`, AGP `8.9.1`, and release keystore signing (`android/key.properties` locally for `.aab` builds; `ANDROID_KEYSTORE_*` secrets + `apksigner` verification in GitHub Actions for release-signed APKs).
 - **Native Google Sign-In:** Uses native in-app Google Sign-In with Supabase ID token verification and full account-reset on sign-out, eliminating external browser redirects and stale account auto-login.
 - **Android Release Hardening:** Enforces `android:allowBackup="false"`, `android:usesCleartextTraffic="false"` (HTTPS-only), R8/ProGuard code obfuscation and resource shrinking, and release-mode log suppression.
 - **Row Level Security (RLS):** Supabase database tables enforce strict RLS policies ensuring users only view and modify their own farm scans, fields, and feedback.
