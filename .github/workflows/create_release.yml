@@ -82,11 +82,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          KEYSTORE_B64=$(printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]')
+          STORE_PW=$(printf '%s' "$STORE_PW" | tr -d '[:space:]')
+          KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '[:space:]')
+          KEY_PW=$(printf '%s' "$KEY_PW" | tr -d '[:space:]')
           if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PW" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PW" ]; then
             echo "::error::Missing Android signing secrets! Ensure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD are set in GitHub Repository Secrets (not Environment secrets)."
             exit 1
           fi
-          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > android/upload-keystore.jks
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/upload-keystore.jks
           cat << EOF > android/key.properties
           storePassword=$STORE_PW
           keyPassword=$KEY_PW
@@ -94,7 +98,8 @@ jobs:
           storeFile=../upload-keystore.jks
           EOF
           echo "Configured release keystore signing:"
-          keytool -list -v -keystore android/upload-keystore.jks -alias "$KEY_ALIAS" -storepass "$STORE_PW" | grep -E "SHA1:|SHA256:"
+          KEYTOOL_OUT=$(keytool -list -v -keystore android/upload-keystore.jks -alias "$KEY_ALIAS" -storepass "$STORE_PW")
+          printf '%s\n' "$KEYTOOL_OUT" | grep -E "SHA1:|SHA256:"
 
       - name: Install dependencies
         run: flutter pub get
