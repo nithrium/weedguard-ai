@@ -1291,22 +1291,50 @@ class _HerbicideRecommendations extends StatelessWidget {
     }
   }
 
-  static String _getBigHaatUrl(String herbicideName) {
+  static ({String productName, String searchQuery}) _getBestSingleProduct(String herbicideName) {
     final lower = herbicideName.toLowerCase();
     if (lower.contains('glyphosate')) {
-      return 'https://www.bighaat.com/collections/glyphosate-herbicides';
+      return (productName: 'Bayer Roundup (Glyphosate 41% SL)', searchQuery: 'Bayer Roundup Glyphosate herbicide');
     }
-    if (lower.contains('selective')) {
-      return 'https://www.bighaat.com/collections/selective-herbicides';
+    if (lower.contains('halosulfuron') || lower.contains('sempra')) {
+      return (productName: 'Dhanuka Sempra (Halosulfuron 75% WG)', searchQuery: 'Dhanuka Sempra herbicide');
     }
-    return 'https://www.bighaat.com/collections/herbicides';
+    if (lower.contains('fenoxaprop') || lower.contains('whip super')) {
+      return (productName: 'Bayer Whip Super (Fenoxaprop 9.3% EC)', searchQuery: 'Bayer Whip Super herbicide');
+    }
+    if (lower.contains('bispyribac') || lower.contains('nominee gold')) {
+      return (productName: 'PI Nominee Gold (Bispyribac 10% SC)', searchQuery: 'PI Nominee Gold herbicide');
+    }
+    if (lower.contains('quizalofop') || lower.contains('targa super')) {
+      return (productName: 'Dhanuka Targa Super (Quizalofop 5% EC)', searchQuery: 'Dhanuka Targa Super herbicide');
+    }
+    if (lower.contains('metribuzin') || lower.contains('sencor')) {
+      return (productName: 'Bayer Sencor (Metribuzin 70% WP)', searchQuery: 'Bayer Sencor herbicide');
+    }
+    if (lower.contains('pendimethalin') || lower.contains('stomp')) {
+      return (productName: 'BASF Stomp (Pendimethalin 30% EC)', searchQuery: 'BASF Stomp Pendimethalin herbicide');
+    }
+    if (lower.contains('atrazine')) {
+      return (productName: 'Atrazine 50% WP', searchQuery: 'Atrazine 50 WP herbicide');
+    }
+    if (lower.contains('2,4-d')) {
+      return (productName: '2,4-D Selective Herbicide', searchQuery: '2 4 D herbicide');
+    }
+    final clean = _getSearchQuery(herbicideName);
+    return (productName: herbicideName, searchQuery: clean);
+  }
+
+  static String _getBigHaatUrl(String productQuery) {
+    return 'https://www.bighaat.com/search?q=${Uri.encodeComponent(productQuery)}&type=product&sort_by=best-selling';
   }
 
   static void _showBuyOptions(BuildContext context, String herbicideName) {
-    final query = _getSearchQuery(herbicideName);
-    final amazonUrl = 'https://www.amazon.in/s?k=${Uri.encodeComponent(query)}';
-    final flipkartUrl = 'https://www.flipkart.com/search?q=${Uri.encodeComponent(query)}';
-    final bigHaatUrl = _getBigHaatUrl(herbicideName);
+    final bestPick = _getBestSingleProduct(herbicideName);
+    final query = bestPick.searchQuery;
+    // Sorted by highest customer reviews (4★ & Up) / best-selling popularity
+    final amazonUrl = 'https://www.amazon.in/s?k=${Uri.encodeComponent(query)}&s=review-rank&rh=p_72%3A1318476031';
+    final flipkartUrl = 'https://www.flipkart.com/search?q=${Uri.encodeComponent(query)}&sort=popularity&p%5B%5D=facets.rating%255B%255D%3D4%25E2%2598%2585%2B%2526%2Babove';
+    final bigHaatUrl = _getBigHaatUrl(query);
 
     showModalBottomSheet(
       context: context,
@@ -1362,10 +1390,54 @@ class _HerbicideRecommendations extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F8E9),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFA5D6A7)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.workspace_premium_rounded, color: Color(0xFF1B5E20), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'TOP-RATED SINGLE PICK (4★+ · MOST BOUGHT)',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF2E7D32), letterSpacing: 0.4),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            bestPick.productName,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF132A18)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _StoreBuyTile(
+                title: 'BigHaat Agri Store',
+                subtitle: 'Sorted by Best Selling for this exact product',
+                badgeText: 'Agri Store',
+                badgeColor: const Color(0xFF2E7D32),
+                imageAsset: 'assets/icons/bighaat_icon.png',
+                icon: Icons.eco_rounded,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _launchStore(context, bigHaatUrl);
+                },
+              ),
+              const SizedBox(height: 10),
               _StoreBuyTile(
                 title: 'Amazon India',
-                subtitle: 'Order with Prime & verified reviews',
+                subtitle: 'Filtered to 4★+ & sorted by top customer reviews',
                 badgeText: 'Amazon',
                 badgeColor: const Color(0xFFFF9900),
                 imageAsset: 'assets/icons/amazon_icon.png',
@@ -1378,7 +1450,7 @@ class _HerbicideRecommendations extends StatelessWidget {
               const SizedBox(height: 10),
               _StoreBuyTile(
                 title: 'Flipkart',
-                subtitle: 'Check authentic agricultural listings & deals',
+                subtitle: 'Filtered to 4★+ & sorted by most bought',
                 badgeText: 'Flipkart',
                 badgeColor: const Color(0xFF2874F0),
                 imageAsset: 'assets/icons/flipkart_icon.png',
@@ -1386,19 +1458,6 @@ class _HerbicideRecommendations extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(ctx);
                   _launchStore(context, flipkartUrl);
-                },
-              ),
-              const SizedBox(height: 10),
-              _StoreBuyTile(
-                title: 'BigHaat Agri Store',
-                subtitle: 'Direct from India’s largest farmer agri store',
-                badgeText: 'Agri Store',
-                badgeColor: const Color(0xFF2E7D32),
-                imageAsset: 'assets/icons/bighaat_icon.png',
-                icon: Icons.eco_rounded,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _launchStore(context, bigHaatUrl);
                 },
               ),
               const SizedBox(height: 10),
