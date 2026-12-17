@@ -203,12 +203,14 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 44,
+                  height: 44,
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: themeColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.wb_twilight_rounded, color: themeColor, size: 28),
+                  child: Image.asset('assets/images/ar_spray_window.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -298,7 +300,22 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
               ),
               child: Row(
                 children: [
-                  Icon(statusIcon, color: themeColor, size: 36),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Image.asset(
+                      analysis.suitability == SpraySuitability.optimal
+                          ? 'assets/images/wx_sprayer.png'
+                          : 'assets/images/ar_spray_window.png',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -346,23 +363,23 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
                 _buildMetricTile(
                     l10n.windSpeed,
                     '${analysis.windSpeedKmh.toStringAsFixed(1)} km/h',
-                    Icons.air,
+                    'assets/images/wx_wind.png',
                     analysis.windSpeedKmh < 12 ? Colors.green.shade700 : Colors.red.shade700),
                 const SizedBox(width: 8),
                 _buildMetricTile(
                     l10n.temperature,
                     '${analysis.temperatureC.round()}°C',
-                    Icons.thermostat,
+                    'assets/images/wx_sunny.png',
                     analysis.temperatureC < 30 ? Colors.green.shade700 : Colors.orange.shade700),
                 const SizedBox(width: 8),
                 _buildMetricTile(
                     l10n.rainRisk,
                     '${analysis.rainProbability}%',
-                    Icons.umbrella,
+                    'assets/images/wx_rainy.png',
                     analysis.rainProbability < 20 ? Colors.green.shade700 : Colors.red.shade700),
                 const SizedBox(width: 8),
                 _buildMetricTile(l10n.humidity, '${analysis.humidityPercent}%',
-                    Icons.water_drop, Colors.blue.shade700),
+                    'assets/images/wx_humidity.png', Colors.blue.shade700),
               ],
             ),
             const SizedBox(height: 14),
@@ -380,7 +397,7 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.access_time_filled, color: Color(0xFF33691E), size: 19),
+                      Image.asset('assets/images/ar_spray_window.png', width: 20, height: 20, fit: BoxFit.contain, filterQuality: FilterQuality.high),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -506,7 +523,7 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
     );
   }
 
-  Widget _buildMetricTile(String label, String value, IconData icon, Color color) {
+  Widget _buildMetricTile(String label, String value, String iconAsset, Color color) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
@@ -517,7 +534,7 @@ class _SprayWindowDialogState extends State<SprayWindowDialog> {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: color),
+            Image.asset(iconAsset, width: 22, height: 22, fit: BoxFit.contain, filterQuality: FilterQuality.high),
             const SizedBox(height: 4),
             Text(
               value,

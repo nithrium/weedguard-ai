@@ -57,12 +57,14 @@ class RoiSavingsCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 38,
+                      height: 38,
+                      padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                      child: const Icon(Icons.savings_rounded, color: Colors.amberAccent, size: 22),
+                      child: Image.asset('assets/images/ar_roi_icon.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -138,13 +140,30 @@ class RoiSavingsCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.get('traditional_spray'),
-                        style: const TextStyle(color: Colors.white70, fontSize: 10.5),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Image.asset('assets/images/ar_traditional_can.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              l10n.get('traditional_spray'),
+                              style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         '₹${blanketCost.toStringAsFixed(0)}',
                         style: const TextStyle(
@@ -160,19 +179,36 @@ class RoiSavingsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(width: 1, height: 38, color: Colors.white24),
+                Container(width: 1, height: 42, color: Colors.white24),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        l10n.get('weedguard_spot_spray'),
-                        style: const TextStyle(color: Colors.amberAccent, fontSize: 10.5, fontWeight: FontWeight.bold),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.amberAccent.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Image.asset('assets/images/ar_spot_sprayer.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              l10n.get('weedguard_spot_spray'),
+                              style: const TextStyle(color: Colors.amberAccent, fontSize: 10.5, fontWeight: FontWeight.bold),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         '₹${spotCost.toStringAsFixed(0)}',
                         style: const TextStyle(
@@ -196,14 +232,14 @@ class RoiSavingsCard extends StatelessWidget {
           // Eco metrics
           Row(
             children: [
-              const Icon(Icons.water_drop_outlined, color: Colors.lightBlueAccent, size: 16),
+              Image.asset('assets/images/wx_humidity.png', width: 17, height: 17, fit: BoxFit.contain, filterQuality: FilterQuality.high),
               const SizedBox(width: 6),
               Text(
                 '$waterSavedLiters L ${l10n.get('water_saved_label')}',
                 style: const TextStyle(color: Colors.white70, fontSize: 11),
               ),
               const Spacer(),
-              const Icon(Icons.shield_outlined, color: Colors.lightGreenAccent, size: 16),
+              Image.asset('assets/images/ar_healthy_shield.png', width: 17, height: 17, fit: BoxFit.contain, filterQuality: FilterQuality.high),
               const SizedBox(width: 6),
               Text(
                 l10n.get('less_soil_residue'),

@@ -43,15 +43,20 @@ class ResistanceTrackerWidget extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 38,
+                height: 38,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: isResistant ? Colors.deepOrange.shade100 : const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: isResistant ? Colors.deepOrange.shade200 : const Color(0xFFC5E1A5),
+                  ),
                 ),
-                child: Icon(
-                  isResistant ? Icons.warning_amber_rounded : Icons.timeline_rounded,
-                  color: isResistant ? Colors.deepOrange.shade800 : const Color(0xFF2E7D32),
-                  size: 22,
+                child: Image.asset(
+                  isResistant ? 'assets/images/ar_weed_target.png' : 'assets/images/ar_healthy_shield.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
                 ),
               ),
               const SizedBox(width: 10),
@@ -116,13 +121,13 @@ class ResistanceTrackerWidget extends StatelessWidget {
               _buildTimelineStep(
                 l10n.get('initial_scan'),
                 '$safeBaseline ${l10n.weedCol}',
-                Icons.camera_alt_outlined,
+                'assets/images/ar_weed_target.png',
               ),
-              const Icon(Icons.arrow_forward, size: 16, color: Colors.grey),
+              const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.grey),
               _buildTimelineStep(
                 l10n.get('rescan'),
                 '$safeCurrent ${l10n.get('weeds_remaining')}',
-                Icons.check_circle_outline,
+                'assets/images/ar_healthy_shield.png',
               ),
             ],
           ),
@@ -139,7 +144,7 @@ class ResistanceTrackerWidget extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.report_problem_outlined, color: Colors.deepOrange.shade800, size: 20),
+                  Image.asset('assets/images/farming_tip_bulb.png', width: 20, height: 20, fit: BoxFit.contain, filterQuality: FilterQuality.high),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -159,7 +164,7 @@ class ResistanceTrackerWidget extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified_outlined, color: Color(0xFF2E7D32), size: 20),
+                  Image.asset('assets/images/ar_healthy_shield.png', width: 20, height: 20, fit: BoxFit.contain, filterQuality: FilterQuality.high),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -175,13 +180,13 @@ class ResistanceTrackerWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildTimelineStep(String label, String count, IconData icon) {
+  Widget _buildTimelineStep(String label, String count, String iconAsset) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 14, color: Colors.grey.shade700),
+            Image.asset(iconAsset, width: 15, height: 15, fit: BoxFit.contain, filterQuality: FilterQuality.high),
             const SizedBox(width: 4),
             Text(label, style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
           ],

@@ -27,12 +27,15 @@ class OrganicManagementCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 38,
+                height: 38,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF33691E).withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFC5E1A5)),
                 ),
-                child: const Icon(Icons.eco_rounded, color: Color(0xFF33691E), size: 22),
+                child: Image.asset('assets/images/ar_healthy_shield.png', fit: BoxFit.contain, filterQuality: FilterQuality.high),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -71,7 +74,7 @@ class OrganicManagementCard extends StatelessWidget {
 
           // 1. Bio-formulation
           _buildSolutionItem(
-            icon: Icons.science_outlined,
+            iconAsset: 'assets/images/ar_herbicide_flask.png',
             title: l10n.get('natural_bio_herbicide'),
             detail: l10n.get('natural_bio_detail'),
             badge: l10n.get('certified_organic'),
@@ -80,7 +83,7 @@ class OrganicManagementCard extends StatelessWidget {
 
           // 2. Mechanical Timing
           _buildSolutionItem(
-            icon: Icons.handyman_outlined,
+            iconAsset: 'assets/images/wx_sprayer.png',
             title: l10n.get('mechanical_cultivation'),
             detail: l10n.get('mechanical_detail'),
             badge: l10n.get('physical_control'),
@@ -89,7 +92,7 @@ class OrganicManagementCard extends StatelessWidget {
 
           // 3. Cultural & Mulching
           _buildSolutionItem(
-            icon: Icons.layers_outlined,
+            iconAsset: 'assets/images/wx_humidity.png',
             title: l10n.get('bio_mulching'),
             detail: l10n.get('bio_mulching_detail'),
             badge: l10n.get('moisture_saver'),
@@ -100,7 +103,7 @@ class OrganicManagementCard extends StatelessWidget {
   }
 
   Widget _buildSolutionItem({
-    required IconData icon,
+    required String iconAsset,
     required String title,
     required String detail,
     required String badge,
@@ -117,7 +120,16 @@ class OrganicManagementCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: const Color(0xFF33691E)),
+              Container(
+                width: 26,
+                height: 26,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F8E9),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Image.asset(iconAsset, fit: BoxFit.contain, filterQuality: FilterQuality.high),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
