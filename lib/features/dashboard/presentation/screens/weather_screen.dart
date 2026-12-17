@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ class WeatherScreen extends ConsumerStatefulWidget {
 
 class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
+  Timer? _searchDebounce;
   bool _isLoading = false;
   String? _error;
   Map<String, dynamic>? _weatherData;
@@ -73,12 +75,14 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String query) {
     final q = query.trim().toLowerCase();
+    _searchDebounce?.cancel();
     if (q.isEmpty) {
       setState(() {
         _suggestions = [];
@@ -97,6 +101,73 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       _suggestions = matches;
       _showSuggestions = matches.isNotEmpty;
     });
+
+    if (q.length >= 2) {
+      _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+        _fetchLivePlaceSuggestions(q, matches);
+      });
+    }
+  }
+
+  Future<void> _fetchLivePlaceSuggestions(
+    String query,
+    List<Map<String, dynamic>> localMatches,
+  ) async {
+    try {
+      final headers = await EdgeProxyClient.authHeaders();
+      final res = await http
+          .post(
+            Uri.parse(EdgeProxyClient.weatherUrl),
+            headers: headers,
+            body: jsonEncode({
+              'action': 'search',
+              'q': query,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+
+      if (res.statusCode != 200 || !mounted) return;
+      if (_searchCtrl.text.trim().toLowerCase() != query) return;
+
+      final decoded = jsonDecode(res.body);
+      if (decoded is! List) return;
+
+      final seen = <String>{
+        for (final m in localMatches)
+          '${(m['name'] as String).toLowerCase()}|${(m['state'] as String).toLowerCase()}',
+      };
+      final combined = <Map<String, dynamic>>[...localMatches];
+
+      for (final raw in decoded) {
+        if (raw is! Map<String, dynamic>) continue;
+        final rawName = (raw['name'] as String?)?.trim() ?? '';
+        final lat = (raw['lat'] as num?)?.toDouble();
+        final lon = (raw['lon'] as num?)?.toDouble();
+        if (rawName.isEmpty || lat == null || lon == null) continue;
+
+        final cleanName = _cleanPlaceName(rawName);
+        final state = (raw['state'] as String?)?.trim() ?? '';
+        final country = (raw['country'] as String?)?.trim() ?? '';
+        final key = '${cleanName.toLowerCase()}|${state.toLowerCase()}';
+        if (!seen.add(key)) continue;
+
+        combined.add({
+          'name': cleanName,
+          'state': state,
+          'country': country,
+          'lat': lat,
+          'lon': lon,
+        });
+      }
+
+      if (!mounted || _searchCtrl.text.trim().toLowerCase() != query) return;
+      setState(() {
+        _suggestions = combined;
+        _showSuggestions = combined.isNotEmpty;
+      });
+    } catch (_) {
+      // Keep local directory suggestions if offline or timed out
+    }
   }
 
   String _cleanPlaceName(String raw) {
