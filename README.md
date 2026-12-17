@@ -277,12 +277,14 @@ flutter run \
 
 ---
 
-## 🗺️ Future Enhancements
+## 🗺️ Future Enhancements (Pure Software)
 
-- 🛰️ **Satellite NDVI Integration:** Incorporate Sentinel-2 satellite imagery for macro-canopy vegetation indexing.
-- 📱 **On-Device Offline YOLOv8:** Local TensorRT/TFLite models for real-time offline detection without cellular connectivity.
-- 🚜 **Bluetooth Boom Sprayer Controller:** BLE module communication to trigger physical solenoid valves on tractor spray booms.
-- 📈 **Predictive Weed Seedbank Modeling:** Machine learning forecasting of weed germination patterns based on micro-climate and historical field data.
+- 🔄 **Background Offline Sync Queue:** Automatically queue scans, field updates, and feedback created with zero internet and sync them to Supabase once connectivity is restored.
+- 📱 **On-Device Offline Weed Detection (TFLite):** Embedded lightweight TensorFlow Lite vision model for instant offline weed & crop classification in low-connectivity rural areas.
+- 🛡️ **Edge Function Per-User Rate Limiting:** Server-side per-user request quotas on `groq-proxy` and `weather` to protect API budgets and ensure fair usage.
+- 📈 **Predictive Weed & Yield Analytics:** Software-driven seasonal weed outbreak forecasting and treatment-effectiveness trends from historical field scans and weather data.
+- 💰 **AdMob Monetization (Post-Launch):** Non-intrusive banner and native ads on History and Weather screens while keeping Scanner and Voice AI ad-free.
+- 🧪 **Expanded Automated Test Suite:** End-to-end integration tests covering Google Sign-In, Edge Function error handling, and PDF report generation.
 
 ---
 
