@@ -64,28 +64,26 @@ jobs:
       - name: Accept Android licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Configure Android release signing (with debug fallback)
+      - name: Configure Android release signing
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > android/upload-keystore.jks
-            cat << EOF > android/key.properties
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PW" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PW" ]; then
+            echo "::error::Missing Android signing secrets! Ensure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD are set in GitHub Repository Secrets (not Environment secrets)."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > android/upload-keystore.jks
+          cat << EOF > android/key.properties
           storePassword=$STORE_PW
           keyPassword=$KEY_PW
           keyAlias=$KEY_ALIAS
           storeFile=../upload-keystore.jks
           EOF
-            echo "Configured release keystore signing:"
-            keytool -list -v -keystore android/upload-keystore.jks -alias "$KEY_ALIAS" -storepass "$STORE_PW" | grep -E "SHA1:|SHA256:" || true
-          else
-            mkdir -p ~/.android
-            cp android/debug.keystore ~/.android/debug.keystore
-            echo "WARNING: ANDROID_KEYSTORE_BASE64 not set; using debug keystore fallback."
-          fi
+          echo "Configured release keystore signing:"
+          keytool -list -v -keystore android/upload-keystore.jks -alias "$KEY_ALIAS" -storepass "$STORE_PW" | grep -E "SHA1:|SHA256:"
 
       - name: Install dependencies
         run: flutter pub get
@@ -101,6 +99,11 @@ jobs:
             --android-skip-build-dependency-validation \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Verify APK signing certificate
+        run: |
+          APKSIGNER=$(ls -1 $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
       - name: Upload arm64-v8a APK (Modern phones)
         uses: actions/upload-artifact@v4
