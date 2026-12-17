@@ -64,10 +64,27 @@ jobs:
       - name: Accept Android licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Configure consistent Android debug keystore
+      - name: Configure Android release signing (with debug fallback)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p ~/.android
-          cp android/debug.keystore ~/.android/debug.keystore
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/upload-keystore.jks
+            cat << EOF > android/key.properties
+          storePassword=$STORE_PW
+          keyPassword=$KEY_PW
+          keyAlias=$KEY_ALIAS
+          storeFile=../upload-keystore.jks
+          EOF
+            echo "Configured release keystore signing."
+          else
+            mkdir -p ~/.android
+            cp android/debug.keystore ~/.android/debug.keystore
+            echo "ANDROID_KEYSTORE_BASE64 not set; using debug keystore fallback."
+          fi
 
       - name: Install dependencies
         run: flutter pub get
@@ -82,8 +99,7 @@ jobs:
             --tree-shake-icons \
             --android-skip-build-dependency-validation \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
-            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }} \
-            --dart-define=GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
       - name: Upload arm64-v8a APK (Modern phones)
         uses: actions/upload-artifact@v4
