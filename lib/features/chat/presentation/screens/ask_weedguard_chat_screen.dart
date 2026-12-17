@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../shared/data/offline_agronomy_kb.dart';
 import '../../../../shared/services/feedback_service.dart';
 import '../../../../core/providers/app_providers.dart';
 import '../../models/chat_message_model.dart';
@@ -290,18 +291,31 @@ class _AskWeedGuardChatScreenState extends ConsumerState<AskWeedGuardChatScreen>
       }
     } catch (e) {
       if (mounted) {
+        final guidance = OfflineAgronomyKb.lookup(query);
+        final weeds = guidance.candidateWeeds.take(2).join(', ');
+        final String fallbackText;
+        if (lang == 'kn') {
+          fallbackText =
+              'ಲೈವ್ AI ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ. ಆಫ್‌ಲೈನ್ ಕೃಷಿ ಮಾರ್ಗದರ್ಶನ (${guidance.cropLabel}${weeds.isNotEmpty ? ' • $weeds' : ''}):\n\n${guidance.advisory}\n\nದಯವಿಟ್ಟು ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+        } else if (lang == 'hi') {
+          fallbackText =
+              'लाइव AI से संपर्क नहीं हो पा रहा है। ऑफ़लाइन कृषि सलाह (${guidance.cropLabel}${weeds.isNotEmpty ? ' • $weeds' : ''}):\n\n${guidance.advisory}\n\nकृपया इंटरनेट जांचें और पुनः प्रयास करें।';
+        } else {
+          fallbackText =
+              'Live AI is temporarily unreachable. Here is offline agronomy guidance for ${guidance.cropLabel}${weeds.isNotEmpty ? ' ($weeds)' : ''}:\n\n${guidance.advisory}\n\nPlease check your internet connection and try again for live answers.';
+        }
         setState(() {
           _messages.add(
             ChatMessage(
-              id: 'err_${DateTime.now().millisecondsSinceEpoch}',
-              text: 'Unable to get a response from AI models (HTTP 200 OK not received). Please check your network or try again.',
+              id: 'offline_${DateTime.now().millisecondsSinceEpoch}',
+              text: fallbackText,
               sender: MessageSender.ai,
-              isError: true,
             ),
           );
           _isLoading = false;
         });
         _scrollToBottom();
+        _saveCurrentSessionToHistory();
       }
     }
   }
