@@ -105,64 +105,6 @@ class AuthRepository {
     }
   }
 
-  /// Sends OTP to phone. Phone must be in E.164 format e.g. +919876543210
-  Future<void> sendPhoneOtp({required String phone}) async {
-    try {
-      await _client.auth.signInWithOtp(phone: phone);
-    } on AuthException catch (e) {
-      throw AuthError(e.message);
-    } catch (_) {
-      throw const NetworkError();
-    }
-  }
-
-  /// Verifies OTP and signs in. Returns true on success.
-  Future<void> verifyPhoneOtp({required String phone, required String token}) async {
-    try {
-      await _client.auth.verifyOTP(
-        phone: phone,
-        token: token,
-        type: OtpType.sms,
-      );
-    } on AuthException catch (e) {
-      throw AuthError(e.message);
-    } catch (_) {
-      throw const NetworkError();
-    }
-  }
-
-  /// Check if phone is already registered (has a profile row).
-  Future<bool> isPhoneRegistered({required String phone}) async {
-    try {
-      final result = await _client
-          .from('profiles')
-          .select('id')
-          .eq('phone', phone)
-          .maybeSingle();
-      return result != null;
-    } catch (_) {
-      // If profiles table doesn't exist or query fails, allow attempt
-      return true;
-    }
-  }
-
-  /// Sign up with phone OTP flow – sends OTP for registration.
-  Future<void> sendPhoneOtpForSignUp({
-    required String phone,
-    required String fullName,
-  }) async {
-    try {
-      await _client.auth.signInWithOtp(
-        phone: phone,
-        data: {'full_name': fullName},
-      );
-    } on AuthException catch (e) {
-      throw AuthError(e.message);
-    } catch (_) {
-      throw const NetworkError();
-    }
-  }
-
   Future<void> signOut() async {
     try {
       try {
@@ -187,34 +129,21 @@ class AuthRepository {
   }
 
   Future<void> verifyRecoveryOtpAndResetPassword({
-    String? email,
-    String? phone,
+    required String email,
     required String token,
     required String newPassword,
   }) async {
     try {
-      if (phone != null && phone.isNotEmpty) {
-        await _client.auth.verifyOTP(
-          phone: phone,
-          token: token,
-          type: OtpType.sms,
-        );
-      } else if (email != null && email.isNotEmpty) {
-        await _client.auth.verifyOTP(
-          email: email,
-          token: token,
-          type: OtpType.recovery,
-        );
-      } else {
-        throw const AuthError('Email or phone number is required.');
-      }
+      await _client.auth.verifyOTP(
+        email: email,
+        token: token,
+        type: OtpType.recovery,
+      );
       await _client.auth.updateUser(
         UserAttributes(password: newPassword),
       );
     } on AuthException catch (e) {
       throw AuthError(e.message);
-    } on AuthError {
-      rethrow;
     } catch (_) {
       throw const NetworkError();
     }

@@ -33,28 +33,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  bool _isPhoneInput(String raw) {
-    final v = raw.trim();
-    if (v.contains('@')) return false;
-    final digits = v.replaceAll(RegExp(r'[^0-9]'), '');
-    return digits.length >= 10;
-  }
-
-  String _normalizePhone(String raw) {
-    final trimmed = raw.trim().replaceAll(RegExp(r'[\s\-()]'), '');
-    if (trimmed.startsWith('+')) return trimmed;
-    if (trimmed.length == 10) return '+91$trimmed';
-    return '+$trimmed';
-  }
-
   Future<void> _sendCode() async {
-    final raw = _emailCtrl.text.trim();
-    final repo = AuthRepository(Supabase.instance.client);
-    if (_isPhoneInput(raw)) {
-      await repo.sendPhoneOtp(phone: _normalizePhone(raw));
-    } else {
-      await repo.sendPasswordResetEmail(raw);
-    }
+    await AuthRepository(Supabase.instance.client)
+        .sendPasswordResetEmail(_emailCtrl.text.trim());
   }
 
   Future<void> _submit() async {
@@ -76,12 +57,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_otpFormKey.currentState!.validate()) return;
     setState(() { _loading = true; _error = null; });
     try {
-      final raw = _emailCtrl.text.trim();
-      final isPhone = _isPhoneInput(raw);
-      final repo = AuthRepository(Supabase.instance.client);
-      await repo.verifyRecoveryOtpAndResetPassword(
-        email: isPhone ? null : raw,
-        phone: isPhone ? _normalizePhone(raw) : null,
+      await AuthRepository(Supabase.instance.client).verifyRecoveryOtpAndResetPassword(
+        email: _emailCtrl.text.trim(),
         token: _otpCtrl.text.trim(),
         newPassword: _newPassCtrl.text,
       );
@@ -269,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            "Enter your email or phone number and we'll send a 6-digit reset code.",
+                            "Enter your email and we'll send a 6-digit reset code.",
                             style: TextStyle(
                               fontSize: 14,
                               color: Color(0xFF3E5C3E),
@@ -304,7 +281,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             const SizedBox(height: 16),
                           ],
 
-                          // ── Email or phone field ──────────────────
+                          // ── Email field ───────────────────────────
                           TextFormField(
                             controller: _emailCtrl,
                             keyboardType: TextInputType.emailAddress,
@@ -314,18 +291,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               fontWeight: FontWeight.w500,
                             ),
                             validator: (v) {
-                              if (v == null || v.trim().isEmpty) return 'Email or phone number is required';
-                              final trimmed = v.trim();
-                              if (!trimmed.contains('@') && !_isPhoneInput(trimmed)) {
-                                return 'Enter a valid email or 10-digit phone number';
-                              }
+                              if (v == null || v.trim().isEmpty) return 'Email is required';
+                              if (!v.contains('@')) return 'Enter a valid email';
                               return null;
                             },
                             decoration: InputDecoration(
-                              hintText: 'Email or phone number',
+                              hintText: 'Email address',
                               hintStyle: const TextStyle(
                                   color: Color(0xFF7A9A7A), fontSize: 14),
-                              prefixIcon: const Icon(Icons.contact_mail_outlined,
+                              prefixIcon: const Icon(Icons.email_outlined,
                                   color: Color(0xFF4A7A4A), size: 20),
                               filled: true,
                               fillColor: Colors.white.withOpacity(0.85),
