@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/errors/app_error.dart';
@@ -11,7 +12,8 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _otpFormKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
@@ -22,15 +24,112 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _sent = false;
   bool _resetDone = false;
   bool _obscurePass = true;
+  bool _autofillDialogOpen = false;
+  String? _lastPromptedOtp;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _emailCtrl.dispose();
     _otpCtrl.dispose();
     _newPassCtrl.dispose();
     _confirmPassCtrl.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _sent && !_resetDone) {
+      _checkClipboardForOtp();
+    }
+  }
+
+  String? _extractOtp(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final match = RegExp(r'\b(\d{6,8})\b').firstMatch(raw.trim());
+    return match?.group(1);
+  }
+
+  Future<void> _checkClipboardForOtp() async {
+    if (_autofillDialogOpen || !mounted) return;
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final code = _extractOtp(data?.text);
+      if (code == null || !mounted) return;
+      if (code == _otpCtrl.text.trim() || code == _lastPromptedOtp) return;
+
+      _lastPromptedOtp = code;
+      _autofillDialogOpen = true;
+
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.auto_fix_high_rounded, color: Color(0xFF1B5E20), size: 22),
+              SizedBox(width: 8),
+              Text(
+                'OTP Code Found',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          content: Text(
+            'Use $code to auto-fill your password reset code?',
+            style: const TextStyle(fontSize: 14, color: Color(0xFF2E4736), height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel', style: TextStyle(color: Color(0xFF5C6B60))),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2E7D32),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Auto-Fill', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      );
+
+      _autofillDialogOpen = false;
+      if (accepted == true && mounted) {
+        setState(() {
+          _otpCtrl.text = code;
+          _error = null;
+        });
+      }
+    } catch (_) {
+      _autofillDialogOpen = false;
+    }
+  }
+
+  Future<void> _pasteOtpFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final code = _extractOtp(data?.text);
+    if (!mounted) return;
+    if (code != null) {
+      setState(() {
+        _otpCtrl.text = code;
+        _error = null;
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No 6–8 digit code found in clipboard')),
+      );
+    }
   }
 
   Future<void> _sendCode() async {
@@ -476,6 +575,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             controller: _otpCtrl,
                             keyboardType: TextInputType.number,
                             maxLength: 8,
+                            autofillHints: const [AutofillHints.oneTimeCode],
                             style: const TextStyle(fontSize: 16, letterSpacing: 4, fontWeight: FontWeight.w700, color: Color(0xFF1B2B1B)),
                             validator: (v) {
                               final len = v?.trim().length ?? 0;
@@ -486,6 +586,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               counterText: '',
                               hintText: 'Verification code (6–8 digits)',
                               prefixIcon: const Icon(Icons.pin_outlined, color: Color(0xFF4A7A4A), size: 20),
+                              suffixIcon: TextButton.icon(
+                                onPressed: _pasteOtpFromClipboard,
+                                icon: const Icon(Icons.content_paste_rounded, size: 16, color: Color(0xFF1B5E20)),
+                                label: const Text(
+                                  'Paste',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20)),
+                                ),
+                              ),
                               filled: true,
                               fillColor: Colors.white.withOpacity(0.85),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
