@@ -66,11 +66,11 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 ### 🌿 1. AI Weed Vision & Sequential Zone Allocation
 - **Computer Vision Detection:** Real-time multi-weed detection with bounding box annotations and confidence ratings.
 - **Smart Sequential Zone Assignment:** The first scan in a field is designated **Zone A**, subsequent scans of the same field or crop become **Zone B**, **Zone C**, etc., preserving zone integrity upon re-analysis.
-- **Visual Overlay & Redesigned Analysis Results UI:** Color-coded CV corner-bracket detection overlays (`Crop` in green, `Weed` in red) with collision-free labels, crop-specific realistic icons, and a polished Analysis Results screen featuring custom 3D agronomy icons (`ar_weed_target`, `ar_infestation_gauge`, `ar_read_aloud`, `ar_spray_window`, `ar_healthy_shield`, `ar_zone_map`), an elevated metrics dashboard card, and a docked WhatsApp/PDF/Zone action bar.
+- **Visual Overlay & Redesigned Analysis Results UI:** Color-coded CV corner-bracket detection overlays (`Crop` in green, `Weed` in red) with collision-free labels, crop-specific realistic icons, and a polished Analysis Results screen featuring custom 3D agronomy icons (`ar_weed_target`, `ar_infestation_gauge`, `ar_read_aloud`, `ar_spray_window`, `ar_healthy_shield`, `ar_zone_map`), elevated metrics dashboard, upgraded 3D ROI / Organic / Resistance / Spray Window sub-cards, #1 top-rated single herbicide product links (BigHaat, Amazon 4★+, Flipkart 4★+), and a docked WhatsApp/PDF/Zone action bar.
 - **Single-Page Agronomy PDF Reports:** Crisp 1-page shareable PDF reports with EXIF-oriented high-res scan snapshots, species breakdown, herbicide prescriptions, and KVK safety guidelines.
 - **Smart Crop/Weed/Weather Spray Alerts:** Dashboard spray-window monitor combining crop sensitivity, detected weeds, GPS location, and live OpenWeatherMap 3-hour forecasts to trigger system and in-app notifications.
 - **Natural Voice Assistant & Multilingual UI:** Shared `NaturalTtsHelper` neural/network TTS voice across Voice Chat, Text Chat, and Analysis Result Read Aloud, with native localized UI in Kannada, Hindi, and English.
-- **Centralized User Feedback (Supabase):** Ratings, feature tags, and suggestions from *Rate our App* and *Help & Feedback* sync to Supabase (`app_feedback`) with local `SharedPreferences` fallback.
+- **Centralized User Feedback & Contact Support (Supabase):** Ratings, feature tags, and suggestions from *Rate our App* and *Help & Feedback* sync to Supabase (`app_feedback`) with local `SharedPreferences` fallback, plus a **Contact Us** option in Settings (`weedgaurdai@gmail.com`) with mail-app launch and clipboard copy fallback.
 
 ### 🗺️ 2. Total Priority Zones Farmland Sketch
 - **Farmland Visual Parcel Sketch:** Accessible directly from the crop field folder, showing a layout grid of all scanned images recorded for that field.
@@ -111,7 +111,7 @@ Instead of applying uniform, wasteful chemical blanket sprays across whole field
 ### 🌦️ 9. Spray-Window Weather Intelligence
 - Real-time weather audit calculating an **Optimal Spray Score (0–100%)**.
 - Considers wind drift velocity, ambient temperature, humidity, and 3-hour rainfastness probability.
-- **Fast Single-Call Edge Proxy & Live Town/Village Search:** Fetches current weather + reverse-geocoded place name in one `weather` Edge Function call, caches 3-hour forecasts for 20 minutes, persists real GPS coordinates across timeouts, and provides debounced live geocoding autocomplete for smaller towns and villages.
+- **Fast Single-Call Edge Proxy, Redesigned UI & Live Town/Village Search:** Fetches current weather + reverse-geocoded place name in one `weather` Edge Function call, caches 3-hour forecasts for 20 minutes, persists real GPS coordinates across timeouts, provides debounced live geocoding autocomplete for smaller towns and villages, and presents a high-contrast redesigned Weather & Spray Advisory screen with custom 3D weather icons (`wx_sunny`, `wx_partly_cloudy`, `wx_rainy`, `wx_humidity`, `wx_wind`, `wx_pressure`, `wx_sprayer`).
 
 ### 📄 10. Agronomy PDF Report Generation
 - Generates downloadable and shareable PDF diagnostic reports containing image evidence, detected species, dosage recommendations, and safety precautions.
@@ -268,7 +268,8 @@ flutter run \
 
 - **Zero Client-Side Third-Party API Keys (Supabase Edge Functions):** All Groq AI (Vision, Text Chat, Voice AI) and OpenWeatherMap requests are proxied through JWT-verified Supabase Edge Functions (`groq-proxy` and `weather`) with automatic JWT session refresh in `EdgeProxyClient`. Secrets (`GROQ_API_KEY`, `GROQ_VISION_API_KEY`, `OPENWEATHER_API_KEY`) are stored strictly server-side in Supabase and never shipped inside the APK.
 - **Play Store & CI/CD Release Signing:** Configured `targetSdk 35`, `compileSdk 36`, AGP `8.9.1`, and release keystore signing (`android/key.properties` locally for `.aab` builds; `ANDROID_KEYSTORE_*` secrets + `apksigner` verification in GitHub Actions for release-signed APKs).
-- **Native Google Sign-In:** Uses native in-app Google Sign-In with Supabase ID token verification and full account-reset on sign-out, eliminating external browser redirects and stale account auto-login.
+- **Native Google Sign-In & In-App OTP Password Reset:** Uses native in-app Google Sign-In with Supabase ID token verification and full account-reset on sign-out. Password recovery uses custom Gmail SMTP (`weedgaurdai@gmail.com`) with an in-app **6–8 digit OTP** reset flow (5-minute validity), a **1-tap clipboard Auto-Fill popup**, Android `AutofillHints.oneTimeCode`, and a backup **Paste** button.
+- **UI Stability & Transition Hardening:** Async `setState` calls are guarded with `mounted` checks across Weather and Auth screens, and transition backgrounds (`login_bg.png`, `dashboard_hero.png`) are precached during splash to prevent pop-in glitches.
 - **Android Release Hardening:** Enforces `android:allowBackup="false"`, `android:usesCleartextTraffic="false"` (HTTPS-only), R8/ProGuard code obfuscation and resource shrinking, and release-mode log suppression.
 - **Row Level Security (RLS):** Supabase database tables enforce strict RLS policies ensuring users only view and modify their own farm scans, fields, and feedback.
 - **Client Anon Key Isolation:** Only the non-privileged public Supabase anon key is included on the client side.
