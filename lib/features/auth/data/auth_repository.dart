@@ -185,4 +185,25 @@ class AuthRepository {
       throw const NetworkError();
     }
   }
+
+  Future<void> verifyRecoveryOtpAndResetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async {
+    try {
+      await _client.auth.verifyOTP(
+        email: email,
+        token: token,
+        type: OtpType.recovery,
+      );
+      await _client.auth.updateUser(
+        UserAttributes(password: newPassword),
+      );
+    } on AuthException catch (e) {
+      throw AuthError(e.message);
+    } catch (_) {
+      throw const NetworkError();
+    }
+  }
 }
