@@ -187,21 +187,34 @@ class AuthRepository {
   }
 
   Future<void> verifyRecoveryOtpAndResetPassword({
-    required String email,
+    String? email,
+    String? phone,
     required String token,
     required String newPassword,
   }) async {
     try {
-      await _client.auth.verifyOTP(
-        email: email,
-        token: token,
-        type: OtpType.recovery,
-      );
+      if (phone != null && phone.isNotEmpty) {
+        await _client.auth.verifyOTP(
+          phone: phone,
+          token: token,
+          type: OtpType.sms,
+        );
+      } else if (email != null && email.isNotEmpty) {
+        await _client.auth.verifyOTP(
+          email: email,
+          token: token,
+          type: OtpType.recovery,
+        );
+      } else {
+        throw const AuthError('Email or phone number is required.');
+      }
       await _client.auth.updateUser(
         UserAttributes(password: newPassword),
       );
     } on AuthException catch (e) {
       throw AuthError(e.message);
+    } on AuthError {
+      rethrow;
     } catch (_) {
       throw const NetworkError();
     }
