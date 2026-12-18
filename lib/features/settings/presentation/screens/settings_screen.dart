@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/app_providers.dart';
@@ -378,6 +380,40 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               onTap: () => RateAppDialog.show(context),
+            ),
+            _Tile(
+              icon: Icons.support_agent_rounded,
+              label: l10n.get('contact_us'),
+              trailing: const Text(
+                'weedgaurdai@gmail.com',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2E7D32)),
+              ),
+              onTap: () async {
+                const supportEmail = 'weedgaurdai@gmail.com';
+                final mailUri = Uri(
+                  scheme: 'mailto',
+                  path: supportEmail,
+                  queryParameters: {'subject': 'WeedGuard AI Support'},
+                );
+                try {
+                  final launched = await launchUrl(mailUri, mode: LaunchMode.externalApplication);
+                  if (!launched) {
+                    await Clipboard.setData(const ClipboardData(text: supportEmail));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Support email copied: weedgaurdai@gmail.com')),
+                      );
+                    }
+                  }
+                } catch (_) {
+                  await Clipboard.setData(const ClipboardData(text: supportEmail));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Support email copied: weedgaurdai@gmail.com')),
+                    );
+                  }
+                }
+              },
             ),
             _Tile(
               icon: Icons.privacy_tip_outlined,

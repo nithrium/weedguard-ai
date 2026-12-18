@@ -326,6 +326,7 @@ class AppLocalizations {
     'notes_label':             {'en': 'Notes', 'kn': 'ಟಿಪ್ಪಣಿಗಳು', 'hi': 'नोट्स'},
     'no_scans_yet':            {'en': 'No scans yet', 'kn': 'ಇನ್ನೂ ಯಾವುದೇ ಸ್ಕ್ಯಾನ್ ಇಲ್ಲ', 'hi': 'अभी तक कोई स्कैन नहीं'},
     'no_scans_field_desc':     {'en': 'Use the Scan button above to capture and analyse this field.', 'kn': 'ಈ ಹೊಲವನ್ನು ಸೆರೆಹಿಡಿದು ವಿಶ್ಲೇಷಿಸಲು ಮೇಲಿನ ಸ್ಕ್ಯಾನ್ ಬಟನ್ ಬಳಸಿ.', 'hi': 'इस खेत को कैप्चर और विश्लेषण करने के लिए ऊपर स्कैन बटन का उपयोग करें।'},
+    'contact_us':              {'en': 'Contact Us', 'kn': 'ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ', 'hi': 'हमसे संपर्क करें'},
   };
 
   String get(String key) {
