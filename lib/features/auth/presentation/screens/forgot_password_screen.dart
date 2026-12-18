@@ -246,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            "Enter your email and we'll send a 6-digit reset code.",
+                            "Enter your email and we'll send a verification code.",
                             style: TextStyle(
                               fontSize: 14,
                               color: Color(0xFF3E5C3E),
@@ -443,12 +443,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Enter 6-digit code',
+                            'Enter verification code',
                             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF1B2B1B)),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'We sent a verification code to ${_emailCtrl.text.trim()}. Check Inbox or Spam.',
+                            'We sent a verification code to ${_emailCtrl.text.trim()} (valid for 5 minutes). Check Inbox or Spam.',
                             style: const TextStyle(fontSize: 13, color: Color(0xFF3E5C3E), height: 1.45),
                           ),
                           const SizedBox(height: 18),
@@ -475,15 +475,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           TextFormField(
                             controller: _otpCtrl,
                             keyboardType: TextInputType.number,
-                            maxLength: 6,
+                            maxLength: 8,
                             style: const TextStyle(fontSize: 16, letterSpacing: 4, fontWeight: FontWeight.w700, color: Color(0xFF1B2B1B)),
                             validator: (v) {
-                              if (v == null || v.trim().length < 6) return 'Enter the 6-digit code';
+                              final len = v?.trim().length ?? 0;
+                              if (len < 6 || len > 8) return 'Enter the 6 or 8-digit code';
                               return null;
                             },
                             decoration: InputDecoration(
                               counterText: '',
-                              hintText: '6-digit code',
+                              hintText: 'Verification code (6–8 digits)',
                               prefixIcon: const Icon(Icons.pin_outlined, color: Color(0xFF4A7A4A), size: 20),
                               filled: true,
                               fillColor: Colors.white.withOpacity(0.85),
